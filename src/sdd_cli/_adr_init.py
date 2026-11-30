@@ -340,7 +340,7 @@ def build_plan(root: Path, analysis: dict, answers: dict) -> dict:
                 "source": item["source"] or f"constitution.md section 3 ({item['decision']})"}
         body = _adr.render_body(
             root, record_id, title, item["context"] or UNKNOWN, item["alternatives"] or [UNKNOWN],
-            _adr.decision_section(row["choice"], row["rationale"]) or UNKNOWN)
+            _adr.decision_section(row["choice"], row["rationale"]) or UNKNOWN, consequences=UNKNOWN)
         name = f"{record_id}-{_adr.slugify(title)}.md"
         create.append({"id": record_id, "number": number, "path": f".sdd/decisions/{name}", "title": title,
                        "status": status, "source": meta["source"], "content": _adr.render_record(meta, body)})

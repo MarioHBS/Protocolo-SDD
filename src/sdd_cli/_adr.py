@@ -314,8 +314,11 @@ def _template(root: Path) -> str:
 
 
 def render_body(root: Path, record_id: str, title: str, context: str, alternatives: list[str],
-                decision_text: str = "") -> str:
-    """The body of a new record from the project's template (or the bundled one)."""
+                decision_text: str = "", consequences: str = "") -> str:
+    """The body of a new record from the project's template (or the bundled one).
+
+    ``consequences`` replaces the template's guidance under ``## Consequences``: the body of an accepted
+    record is immutable, so a reconstructed one must not be born with the template's placeholder text."""
     text = re.sub(r"\A(?:\s*<!--.*?-->)+\s*", "", _template(root), flags=re.S)
     options = "\n".join(a if a.lstrip().startswith(("-", "*")) else f"- {a}" for a in alternatives)
     for key, value in (("{{ID}}", record_id), ("{{TITLE}}", title),
@@ -323,6 +326,9 @@ def render_body(root: Path, record_id: str, title: str, context: str, alternativ
                        ("{{CONTEXT}}", context.strip() or CONTEXT_PLACEHOLDER),
                        ("{{ALTERNATIVES}}", options or ALTERNATIVES_PLACEHOLDER)):
         text = text.replace(key, value)
+    if consequences.strip():
+        text = re.sub(r"(?ms)(^##\s+Consequences[^\n]*\n)\s*.*?(?=^##\s|\Z)",
+                      lambda m: m.group(1) + "\n" + consequences.strip() + "\n\n", text, count=1)
     return text.rstrip("\n") + "\n"
 
 

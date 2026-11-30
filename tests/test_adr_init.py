@@ -116,6 +116,23 @@ def test_five_rows_and_two_confirmed_make_two_reconstructed_records(tmp_path, ca
     assert backup.read_text(encoding="utf-8") == _constitution()
 
 
+def test_k16_a_reconstructed_record_is_born_without_the_templates_consequences_guidance(tmp_path, capsys):
+    root = _project(tmp_path)
+    _init(root, _answers(tmp_path, strategy="rows", records=[{"decision": "D-001"}]))
+    capsys.readouterr()
+    (record,) = _adr.list_adrs(root)
+    after = record.body.split("## Consequences", 1)[1]
+    assert _adr_init.UNKNOWN in after
+    assert "What gets easier" not in record.body  # the template's guidance is gone
+    assert record.body.count("## Consequences") == 1
+
+
+def test_k16_a_new_adr_keeps_the_templates_consequences_guidance(tmp_path):
+    root = _project(tmp_path)
+    body = _adr.render_body(root, "ADR-001", "Title", "why", ["- A"], "decided")
+    assert "What gets easier" in body.split("## Consequences", 1)[1]
+
+
 def test_the_second_run_changes_nothing(tmp_path, capsys):
     root = _project(tmp_path)
     answers = _answers(tmp_path, records=[{"decision": "D-001"}, {"decision": "D-003"}])
