@@ -78,6 +78,18 @@ def _normal(path: str) -> str:
     return path.replace("\\", "/").strip("/")
 
 
+# Process files (K-20): the kit's own bookkeeping and the agent instructions and shims. Editing them is
+# a change of process, never track work, so no track needs to claim them.
+_PROCESS_FILES = frozenset({"claude.md", "agents.md", "gemini.md", ".github/copilot-instructions.md"})
+_PROCESS_DIRS = (".sdd/", ".claude/", ".cursor/", ".kilo/", ".github/prompts/")
+
+
+def is_process_path(path: str) -> bool:
+    """True for ``.sdd/`` bookkeeping and for agent instruction files (``CLAUDE.md``, ``.claude/**`` ...)."""
+    name = _normal(path).casefold()
+    return name == ".sdd" or name in _PROCESS_FILES or name.startswith(_PROCESS_DIRS)
+
+
 def _has_glob(text: str) -> bool:
     return any(char in text for char in _WILDCARDS)
 
@@ -273,11 +285,11 @@ def guard(root: Path, path: str, track: str | None = None) -> dict:
       case ``track check`` reports as a path conflict, found per file);
     * the session's track is known and does not claim the file: ``track_outside_footprint``,
       naming the track that does when there is one.
-    SDD bookkeeping under ``.sdd/`` is always allowed, as in ``verify``.
+    SDD bookkeeping under ``.sdd/`` and agent instruction files are always allowed, as in ``verify``.
     """
     name = _normal(path)
     result: dict = {"path": name, "track": None, "owners": [], "findings": []}
-    if not name or name == ".sdd" or name.startswith(".sdd/"):
+    if not name or is_process_path(name):
         return result
     claims = {slug: claimed_paths(root, slug) for slug in active_tracks(root)}
     result["owners"] = owners_of(claims, name)
@@ -298,12 +310,12 @@ def verify(root: Path, slug: str, since: str | None = None) -> list[dict]:
     * a changed file that no track claims is ``track_unclaimed_touch``;
     * a changed file claimed by two tracks is ``track_shared_touch`` (error).
     A file claimed only by *another* track is that track's work and is ignored.
-    SDD bookkeeping under ``.sdd/`` is always allowed.
+    SDD bookkeeping under ``.sdd/`` and agent instruction files are always allowed.
     """
     claims = {name: claimed_paths(root, name) for name in active_tracks(root)}
     findings: list[dict] = []
     for name in changed_files(root, since):
-        if name == ".sdd" or name.startswith(".sdd/"):
+        if is_process_path(name):
             continue
         owners = owners_of(claims, name)
         if not owners:

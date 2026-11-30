@@ -375,3 +375,25 @@ def test_update_never_registers_a_hook(tmp_path, capsys):
     capsys.readouterr()
     assert not _hooks.settings_path(root).exists()
     assert not _hooks.settings_path(root, True).exists()
+
+
+# ------------------------------------------------------------ K-20 process files
+
+@pytest.mark.parametrize("file", ["CLAUDE.md", "AGENTS.md", ".claude/agents/sdd-spec-lock.md",
+                                  ".github/copilot-instructions.md", ".cursor/rules/sdd.mdc"])
+def test_k20_the_pre_edit_hook_is_quiet_for_process_files(tmp_path, monkeypatch, file):
+    root = _project(tmp_path, {"left": {"paths": ["src/**"]}, "right": {"paths": ["web/**"]}})
+    monkeypatch.setenv("SDD_TRACK", "left")
+    assert _call(root, file) is None
+
+
+def test_k20_a_process_file_claimed_by_two_tracks_is_not_a_collision(tmp_path):
+    root = _project(tmp_path, {"left": {"paths": ["**"]}, "right": {"paths": ["**"]}})
+    assert _tracks.guard(root, "CLAUDE.md")["findings"] == []
+
+
+def test_k20_code_that_looks_like_a_process_file_is_still_guarded(tmp_path, monkeypatch):
+    root = _project(tmp_path, {"left": {"paths": ["src/**"]}, "right": {"paths": ["web/**"]}})
+    monkeypatch.setenv("SDD_TRACK", "left")
+    out = _call(root, "web/CLAUDE.md")["hookSpecificOutput"]  # only the root-level instruction file is process
+    assert "outside this track's declared footprint" in out["additionalContext"]
