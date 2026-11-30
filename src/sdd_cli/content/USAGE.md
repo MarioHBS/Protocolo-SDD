@@ -187,7 +187,7 @@ Repairs **deterministic** problems only; run with `--dry-run` first.
 | `--features` | Manifest features follow the constitution's Settings (the file you edit by hand). |
 | `--manifest` | Re-records the hash of managed files that differ from the manifest only by line endings (`manifest_eol_drift`). |
 | `--gitignore` | Opt-in: ignore agent worktree folders (`.kilo/worktrees`, ...) and the kit's `.sdd/.pre-*-backup/` folders in `.gitignore`; a backup folder Git already tracks is listed as unfixable (run `git rm -r --cached` on it). |
-| `--weight` | Opt-in: add an empty `Weight` column to the stage index (section 5, canonical table and provisional queue) when it has none. A copy of `constitution.md` is kept in `.sdd/.pre-fix-backup/<timestamp>/`; running it twice changes nothing. |
+| `--weight` | Opt-in: add an empty `Weight` column to the stage index (section 5, canonical table and provisional queue) when it has none. A copy of `constitution.md` is kept in `.sdd/.pre-fix-backup/<timestamp>/` (the report says when Git sees that folder; `--gitignore` covers it); `--dry-run` prints tables, lines and bytes the change would cost; running it twice changes nothing. |
 | `--slim` | Opt-in: remove from `constitution.md` the HTML comments that are still exactly the bundled template's (an edited comment, or one inside a code block, stays). A copy goes to `.sdd/.pre-fix-backup/<timestamp>/`; line endings are kept; running it twice changes nothing. It does not shorten anything you wrote: `sddkit doctor --slim` lists those lines. |
 | `--all` | Everything except `--gitignore`, `--weight` and `--slim` (the default with no flag). |
 
@@ -300,7 +300,7 @@ What the two hooks do (both match `Edit|Write|MultiEdit`):
 
 | Hook | When | What |
 |------|------|------|
-| `pre-edit` | before a file is edited | `ask` (you confirm) when two active tracks claim the file; a plain warning when the session's track does not claim it. Never `deny`. |
+| `pre-edit` | before a file is edited | `ask` (you confirm) when two active tracks claim the file; a plain warning when the session's track does not claim it. `.sdd/`, `CLAUDE.md`, `AGENTS.md` and the shim folders (`.claude/`, `.cursor/`, `.kilo/`, `.github/prompts/`) are process files: never flagged. Never `deny`. |
 | `post-edit` | after a stage `report.md` is written | runs `doctor` and tells the agent how many errors and warnings it found. Other `.md` files do not trigger it. |
 
 A hook never fails the edit it watches: bad input or an internal error answers nothing, and if `sddkit` is

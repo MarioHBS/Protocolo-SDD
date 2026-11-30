@@ -1,5 +1,32 @@
 # Changelog — sdd-cli
 
+## [4.10.2] — In progress
+
+Small fixes from the friction logs of 2026-11-27 and 2026-11-28 (P1, P2 and P5). No new command and no
+file of yours rewritten.
+
+### Fixed
+
+- K-14: `sddkit adr init --dry-run` in a session that cannot answer (no terminal, or the input ends) lists
+  what it found (decisions, rows without a record) and exits 0. Without a dry run and with no answer
+  given, the error names `--answers FILE.json` instead of promising `--resume`.
+- K-16: a record `adr init` reconstructs is born with `[unknown: not recorded in the source]` under
+  `Consequences`, not the template's guidance; the body of an accepted record is immutable.
+- K-17: `fix --weight --dry-run` (and `--slim`) say what the change costs: tables, lines and bytes
+  (`lines` and `bytes_added` in `--json`).
+- K-18: when `fix` creates `.sdd/.pre-fix-backup/` and Git sees it, it says so and names
+  `fix --gitignore`; it still does not edit `.gitignore` by itself.
+- K-19: the `cold_file_oversized` hint gives the exact `Settings` line and the kit version that reads it
+  (4.9.6); the kit README documents `Constitution max size` and `Cold file max size`.
+- K-20: editing `CLAUDE.md`, `AGENTS.md` or a shim folder (`.claude`, `.cursor`, `.kilo`,
+  `.github/prompts`) no longer triggers "outside this track's declared footprint" in the `pre-edit`
+  hook, nor `track_unclaimed_touch` in `track verify`.
+
+### Not changed
+
+- K-15 (a section 7 field with text after "no ADRs"): kept as "not applicable". A 4.10.0 test fixes that
+  reading on purpose, and the project did say it has no ADRs.
+
 ## [4.10.1] — In progress
 
 Fixes only: what the 4.10.0 review left for later and what real projects reported on 2026-11-26 and
