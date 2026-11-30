@@ -161,3 +161,12 @@ def test_the_finding_names_its_section_and_destination(tmp_path):
     item = _finding(_project(tmp_path, text), "long_table_cell")
     assert item["section"] == "3. Locked structural decisions" and item["destination"] == "CHANGELOG.md"
     assert _findings.location(item).endswith("B") and "section 3. Locked" in _findings.location(item)
+
+
+def test_k19_the_hint_gives_the_exact_line_and_the_kit_version_that_reads_it(tmp_path):
+    root = _project(tmp_path, _constitution(cold_pad=40_000))
+    _, hint = _findings.describe(_finding(root, "cold_file_oversized", CONSTITUTION))
+    assert "- **Constitution max size:** 75 KB" in hint and "kit 4.9.6 or later" in hint
+    kit_readme = (Path(__file__).parent.parent / "src" / "sdd_cli" / "content" / "sdd" / "README.md").read_text(
+        encoding="utf-8")
+    assert "**Constitution max size:**" in kit_readme and "**Cold file max size:**" in kit_readme

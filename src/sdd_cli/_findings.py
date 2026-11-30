@@ -165,10 +165,12 @@ def _fill(finding: dict, fields: dict) -> None:
                                f"Current state); biggest sections: {finding.get('top', '')}")
             fields["advice"] = ("sddkit doctor --slim lists what to move and where; sddkit fix --slim --dry-run "
                                 f"removes {finding.get('slim_bytes', 0)} B of unchanged template comments; "
-                                "or set `**Constitution max size:**` in Settings")
+                                "or add `- **Constitution max size:** 75 KB` to Settings "
+                                "(kit 4.9.6 or later; sddkit update first)")
         else:
             fields["extra"] = ""
-            fields["advice"] = "keep it cold; trim its log rows, or set `**Cold file max size:**` in Settings"
+            fields["advice"] = ("keep it cold; trim its log rows, or add `- **Cold file max size:** 60 KB` to "
+                                "Settings (kit 4.9.6 or later; sddkit update first)")
 
 
 def describe(finding: dict) -> tuple[str, str]:
