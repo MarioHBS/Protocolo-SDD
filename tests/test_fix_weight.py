@@ -67,8 +67,9 @@ def test_adds_the_column_to_the_canonical_table_and_the_queue(tmp_path, capsys):
     root = _project(tmp_path)
     result, code = _fix(root, capsys, weight=True)
     text = (root / ".sdd" / "constitution.md").read_text(encoding="utf-8")
-    assert code == 1 and result["repairs"] == [
-        {"kind": "weight_column", "path": ".sdd/constitution.md", "tables": 2}]
+    (repair,) = result["repairs"]
+    assert code == 1 and repair["kind"] == "weight_column" and repair["tables"] == 2
+    assert repair["lines"] == 7 and repair["bytes_added"] == 44  # K-17: the cost is part of the report
     assert "| Stage | Slug | Status | Depends on | Weight |" in text
     assert "| Slug | Status | Depends on | Notes | Weight |" in text
     assert "| 002 | second | in progress | | |" in text  # a short row is padded into the new column
@@ -154,3 +155,41 @@ def test_a_constitution_with_nothing_to_change_is_clean(tmp_path, capsys, text):
     root = _project(tmp_path, text)
     result, code = _fix(root, capsys, weight=True)
     assert code is None and result["repairs"] == []
+
+
+def _text_fix(root: Path, capsys, **flags) -> str:
+    values = {"path": str(root), "json": False, "dry_run": False}
+    values.update(flags)
+    with pytest.raises(SystemExit):
+        cmd_fix(types.SimpleNamespace(**values))
+    return capsys.readouterr().out
+
+
+def test_k17_the_dry_run_text_says_what_the_column_would_cost(tmp_path, capsys):
+    root = _project(tmp_path)
+    out = _text_fix(root, capsys, weight=True, dry_run=True)
+    assert "would fix weight_column: .sdd/constitution.md (2 table(s), 7 line(s) change, +44 B)" in out
+    assert "backup" not in out  # a dry run writes nothing, so there is nothing to warn about
+
+
+def test_k18_a_new_backup_folder_that_git_sees_is_announced(tmp_path, capsys):
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git is not on PATH")
+    root = _project(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    out = _text_fix(root, capsys, weight=True)
+    assert "a backup was written to .sdd/.pre-fix-backup/" in out and "fix --gitignore" in out
+
+
+def test_k18_no_warning_when_git_already_ignores_the_backup(tmp_path, capsys):
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("git is not on PATH")
+    root = _project(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    (root / ".gitignore").write_text("/.sdd/.pre-fix-backup/\n", encoding="utf-8")
+    out = _text_fix(root, capsys, weight=True)
+    assert "fixed weight_column" in out and "Git sees it" not in out

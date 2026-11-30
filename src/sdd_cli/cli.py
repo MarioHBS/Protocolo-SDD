@@ -1569,6 +1569,15 @@ def _append_gitignore(root: Path, comment: str, entries: list[str]) -> None:
                       encoding="utf-8", newline="\n")
 
 
+def _repair_effect(item: dict) -> str:
+    """The cost of a repair that rewrites the owner's file, for the text report (K-17)."""
+    if item["kind"] == "weight_column":
+        return f" ({item['tables']} table(s), {item['lines']} line(s) change, {item['bytes_added']:+d} B)"
+    if item["kind"] == "slim_template_comments":
+        return f" ({item['comments']} comment(s), -{item['bytes']} B)"
+    return ""
+
+
 def _manifest_eol_drift(root: Path, data: dict | None) -> list[str]:
     """Managed files whose recorded hash matches only once line endings are ignored (Git/editor rewrote them)."""
     drifted = []
@@ -1740,13 +1749,20 @@ def cmd_fix(args) -> None:
                 unresolved.append({"kind": "invalid_utf8", "path": ".sdd/constitution.md"})
                 tables = 0
             if tables:
-                repairs.append({"kind": "weight_column", "path": ".sdd/constitution.md", "tables": tables})
+                # K-17: what the column costs, so a dry run shows the effect (the diff would be one cell per row)
+                before = original.decode("utf-8").splitlines()
+                after = new_text.splitlines()
+                lines = sum(a != b for a, b in zip(before, after, strict=False)) + abs(len(after) - len(before))
+                item = {"kind": "weight_column", "path": ".sdd/constitution.md", "tables": tables,
+                        "lines": lines, "bytes_added": len(new_text.encode("utf-8")) - len(original)}
+                repairs.append(item)
                 if not dry_run:
                     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
                     backup = sdd / ".pre-fix-backup" / stamp
                     backup.mkdir(parents=True, exist_ok=True)
                     (backup / "constitution.md").write_bytes(original)
                     constitution.write_bytes(new_text.encode("utf-8"))
+                    item["backup"] = f".sdd/.pre-fix-backup/{stamp}"
     if use_slim:
         if not constitution.is_file():
             unresolved.append({"kind": "slim_without_constitution", "path": ".sdd/constitution.md"})
@@ -1759,14 +1775,16 @@ def cmd_fix(args) -> None:
                 unresolved.append({"kind": "invalid_utf8", "path": ".sdd/constitution.md"})
                 removed = []
             if removed:
-                repairs.append({"kind": "slim_template_comments", "path": ".sdd/constitution.md",
-                                "comments": len(removed), "bytes": sum(r.bytes for r in removed)})
+                item = {"kind": "slim_template_comments", "path": ".sdd/constitution.md",
+                        "comments": len(removed), "bytes": sum(r.bytes for r in removed)}
+                repairs.append(item)
                 if not dry_run:
                     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
                     backup = sdd / ".pre-fix-backup" / stamp
                     backup.mkdir(parents=True, exist_ok=True)
                     (backup / "constitution.md").write_bytes(original)
                     constitution.write_bytes(slim_text.encode("utf-8"))
+                    item["backup"] = f".sdd/.pre-fix-backup/{stamp}"
     if use_gitignore:
         if not (root / ".git").exists():
             unresolved.append({"kind": "gitignore_without_git", "path": ".gitignore"})
@@ -1791,11 +1809,15 @@ def cmd_fix(args) -> None:
         _emit_json(result)
     else:
         for item in repairs:
-            print(f"{'would fix' if dry_run else 'fixed'} {item['kind']}: {item['path']}")
+            print(f"{'would fix' if dry_run else 'fixed'} {item['kind']}: {item['path']}{_repair_effect(item)}")
         for item in unresolved:
             print(f"{yellow('unfixable')} {item['kind']}: {item['path']}")
         if not repairs and not unresolved:
             print(green("clean — nothing deterministic to repair"))
+        if any(item.get("backup") for item in repairs) and ".sdd/.pre-fix-backup" in _backups_missing_ignore(root):
+            # K-18: the folder is new and Git sees it; the kit does not edit .gitignore on its own
+            print(yellow("  a backup was written to .sdd/.pre-fix-backup/ and Git sees it: "
+                         f"`{CLI_NAME} fix --gitignore` adds it to .gitignore"))
     if status:
         raise SystemExit(status)
 
