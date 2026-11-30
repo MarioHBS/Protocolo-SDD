@@ -140,6 +140,17 @@ def pending(analysis: dict) -> list[dict]:
     return [c for c in analysis["candidates"] if not c["record"].strip() and not c["existing"]]
 
 
+def survey(analysis: dict) -> dict:
+    """What a dry run can say without asking anything (K-14): the counts and the rows still without a record."""
+    return {"decisions": len(analysis["candidates"]), "without_record": [c["id"] for c in pending(analysis)],
+            "existing_records": list(analysis["existing"])}
+
+
+def has_answers(state: dict | None) -> bool:
+    """True when an interrupted interview kept at least one answer the owner actually gave."""
+    return bool(state and state.get("answers", {}).get("asked"))
+
+
 # --------------------------------------------------------------- validation
 
 def _text(value: object, where: str) -> str:

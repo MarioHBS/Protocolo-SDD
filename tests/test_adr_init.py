@@ -305,6 +305,46 @@ def test_no_terminal_and_no_answers_says_how_to_continue(tmp_path, capsys, monke
     assert "--answers FILE.json" in capsys.readouterr().err
 
 
+def _input_ends(monkeypatch) -> None:
+    """A session that looks like a terminal but whose input ends at once (an agent harness: P1/IP-022)."""
+    monkeypatch.setattr("sys.stdin", types.SimpleNamespace(isatty=lambda: True))
+
+    def end_of_input(_prompt=""):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", end_of_input)
+
+
+def test_k14_dry_run_without_input_reports_the_survey_and_succeeds(tmp_path, capsys, monkeypatch):
+    root = _project(tmp_path)
+    before = (root / ".sdd" / "constitution.md").read_bytes()
+    _input_ends(monkeypatch)
+    _init(root, dry_run=True)  # no SystemExit: exit code 0
+    out = capsys.readouterr().out
+    payload = json.loads(out[out.index("{"):])  # the interview's own first lines come before the JSON
+    assert payload["interview"] == "unavailable" and payload["decisions"] == 5
+    assert payload["without_record"] == ["D-001", "D-002", "D-003", "D-004", "D-005"]
+    assert (root / ".sdd" / "constitution.md").read_bytes() == before
+    assert not _adr_init.state_path(root).exists()
+
+
+def test_k14_dry_run_text_names_the_rows_and_the_answers_path(tmp_path, capsys, monkeypatch):
+    root = _project(tmp_path)
+    _input_ends(monkeypatch)
+    _init(root, dry_run=True, json=False)
+    out = capsys.readouterr().out
+    assert "5 without a record (D-001, D-002, D-003, D-004, D-005)" in out and "--answers FILE.json" in out
+
+
+def test_k14_a_real_run_without_any_answer_points_at_answers_not_at_resume(tmp_path, capsys, monkeypatch):
+    root = _project(tmp_path)
+    _input_ends(monkeypatch)
+    with pytest.raises(SystemExit):
+        _init(root)
+    err = capsys.readouterr().err
+    assert "--answers FILE.json" in err and "--resume" not in err
+
+
 def test_a_project_without_a_section_3_table_has_nothing_to_rebuild(tmp_path, capsys):
     root = _project(tmp_path, "## Settings\n\n- **Language:** en\n")
     with pytest.raises(SystemExit):

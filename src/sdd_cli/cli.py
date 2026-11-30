@@ -2125,7 +2125,22 @@ def _cmd_adr_init(args, root: Path) -> None:
                 on_step=None if args.dry_run else (lambda s: _adr_init.save_state(root, s)))
             answers = _adr_init.validate(raw, analysis, root)
         except _docs_plan.InterviewAborted:
-            die("interview interrupted; answers so far are kept: run 'sddkit adr init --resume'")
+            how = (f"without a terminal, pass --answers FILE.json (contract {_adr_init.SCHEMA}, described in the "
+                   "manual: sddkit manual)")
+            if args.dry_run:
+                # nothing to answer with (no terminal, or the input ended): report what the survey found, exit 0
+                found = _adr_init.survey(analysis)
+                if args.json:
+                    _emit_json({"command": "adr init", "dry_run": True, "interview": "unavailable", **found})
+                else:
+                    missing = ", ".join(found["without_record"]) or "none"
+                    print(f"Section 3 has {found['decisions']} decision(s); {len(found['without_record'])} "
+                          f"without a record ({missing}).")
+                    print(dim(f"  The interview could not run, so nothing was asked and nothing written; {how}."))
+                return
+            if _adr_init.has_answers(_adr_init.load_state(root)):
+                die("interview interrupted; answers so far are kept: run 'sddkit adr init --resume'")
+            die(f"interview interrupted before any answer; nothing was kept. {how[0].upper()}{how[1:]}")
         except ValueError as exc:
             die(str(exc))
     try:
