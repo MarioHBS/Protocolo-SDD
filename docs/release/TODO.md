@@ -17,6 +17,6 @@
 - [x] `python -m pytest -q` e `ruff check src tests` verdes; um teste por item
 - [x] `doctor` 4.10.1 × 4.10.2 sobre o MESMO estado real dos projetos: só `kit_behind` nos que estão na 4.10.1
 - [x] `update --dry-run` nos projetos: nada gravado; `update` real em cópia (P4)
-- [ ] revisão do material complementar (help, doctor, skills, template, READMEs)
+- [x] revisão do material complementar, limitada ao que mudou (`USAGE.md`, notas, `CHANGELOG`, dica do `doctor`); skills e template não mudaram
 - [x] `docs/release/NOTES.md`
-- [ ] tag `v4.10.2`, fast-forward `main`, push de branch, tag e `main` (só com confirmação do dono)
+- [x] tag `v4.10.2`, fast-forward `main`, push de branch, tag e `main` (só com confirmação do dono)
