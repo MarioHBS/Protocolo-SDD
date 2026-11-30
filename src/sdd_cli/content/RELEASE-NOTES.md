@@ -9,7 +9,7 @@ kit never edits the constitution or any other file you own.
 
 - `sddkit adr init --dry-run` in a session with no terminal (or where the input ends) lists the decisions without a record and exits 0, instead of failing; without a dry run, the error names `--answers FILE.json`. Records it reconstructs now say `[unknown: not recorded in the source]` under `Consequences`.
 - `sddkit fix --weight --dry-run` shows what the change costs (tables, lines, bytes), and `fix` warns when it creates `.sdd/.pre-fix-backup/` and Git sees it (`fix --gitignore` adds it to `.gitignore`).
-- The `cold_file_oversized` hint gives the exact `Settings` line (`- **Constitution max size:** 75 KB`, kit 4.9.6 or later); the kit README documents it.
+- The `cold_file_oversized` hint gives the exact `Settings` line (`- **Constitution max size:** 75 KB`, kit 4.9.6 or later).
 - Editing `CLAUDE.md`, `AGENTS.md` or a shim folder no longer triggers the track footprint warning in the `pre-edit` hook, nor `track_unclaimed_touch` in `track verify`.
 
 ## 4.10.1

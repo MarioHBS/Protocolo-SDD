@@ -345,7 +345,3 @@ recommended.
   a subagent that reads cold catches assumptions the author cannot see. For a spec this is
   the `sdd-audit` skill; Claude Code gets its read-only subagent installed. A project's own
   lenses and the paths that force a full audit go in `.sdd/audit-lenses.md`.
-- **Your own size ceilings for the doctor's notes** (kit 4.9.6 or later; run `sddkit update` first). A
-  constitution that is big but cold (a session reads only `Settings` and `Current state`) is a note
-  against 24 KiB, and `roadmap.md`, `estimates.md` and `CHANGELOG.md` against 48 KiB. To set your own,
-  add a line to `Settings`: `- **Constitution max size:** 75 KB` or `- **Cold file max size:** 60 KB`.

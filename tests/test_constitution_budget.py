@@ -167,6 +167,5 @@ def test_k19_the_hint_gives_the_exact_line_and_the_kit_version_that_reads_it(tmp
     root = _project(tmp_path, _constitution(cold_pad=40_000))
     _, hint = _findings.describe(_finding(root, "cold_file_oversized", CONSTITUTION))
     assert "- **Constitution max size:** 75 KB" in hint and "kit 4.9.6 or later" in hint
-    kit_readme = (Path(__file__).parent.parent / "src" / "sdd_cli" / "content" / "sdd" / "README.md").read_text(
-        encoding="utf-8")
-    assert "**Constitution max size:**" in kit_readme and "**Cold file max size:**" in kit_readme
+    usage = (Path(__file__).parent.parent / "src" / "sdd_cli" / "content" / "USAGE.md").read_text(encoding="utf-8")
+    assert "**Constitution max size:**" in usage and "**Cold file max size:**" in usage

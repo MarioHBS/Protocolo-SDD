@@ -17,7 +17,7 @@ file of yours rewritten.
 - K-18: when `fix` creates `.sdd/.pre-fix-backup/` and Git sees it, it says so and names
   `fix --gitignore`; it still does not edit `.gitignore` by itself.
 - K-19: the `cold_file_oversized` hint gives the exact `Settings` line and the kit version that reads it
-  (4.9.6); the kit README documents `Constitution max size` and `Cold file max size`.
+  (4.9.6). The kit's `USAGE.md` already documents both ceilings.
 - K-20: editing `CLAUDE.md`, `AGENTS.md` or a shim folder (`.claude`, `.cursor`, `.kilo`,
   `.github/prompts`) no longer triggers "outside this track's declared footprint" in the `pre-edit`
   hook, nor `track_unclaimed_touch` in `track verify`.
