@@ -1,50 +1,41 @@
-# Plan — sdd-cli 4.10.1
+# Plan — sdd-cli 4.10.2
 
-**Branch:** `4.10.1` (de `main` = 4.10.0) · **Idioma:** português
+**Branch:** `4.10.2` (de `main` = 4.10.1) · **Idioma:** português
 
-Tema: correções. O item que a vistoria da 4.10.0 deixou registrado (M4, `|` escapado em célula) e os
-defeitos registrados em uso real em 2026-11-26 e 2026-11-27. Escopo escolhido pelo dono em
-2026-11-28: "M4 + defeitos"; as melhorias pedidas nos mesmos registros ficam para depois.
+Tema: correções pequenas. Atritos registrados em 2026-11-27 e 28 por P1 (IP-022), P2 (IP-016) e P5
+(IP-015), lidos na vistoria de 2026-11-30. Escopo pedido pelo dono: "atualização rápida de correção de
+pequenos problemas"; as melhorias grandes foram para os estágios 11, 16 e 23 do plano.
 
 ## Itens
 
-- **K-08** (vistoria da 4.10.0, M4) um `|` dentro de uma célula quebra a tabela: `_cells` corta no
-  `\|` escapado, `init --discovery` grava o valor sem escapar, e a linha de um achado de `audit.md`
-  com `\|` deixa de ser lida.
-- **K-09** (P11/IP-002) `abs_file_links` acusa `file:///` escrito em código (entre crases ou em bloco)
-  ou sem destino, e indica um `fix --links` que não tem o que fazer.
-- **K-10** (P11/IP-003) `accent-loss` acusa o `?` de uma expressão regular escrita como código, e a
-  saída padrão não diz a linha.
-- **K-11** (P11/IP-004) o fecho do `doctor` conta menos tipos de aviso do que a tela mostra (e pode
-  dizer "clean." com um aviso de trilha na tela).
-- **K-12** (P2/IP-016, item 1) `audit.template.md` tem `|` solto numa célula: o projeto que roda
-  markdownlint reprova (MD056) num arquivo do kit.
-- **K-13** (P2/IP-016, item 12) `Active stage` que começa por "nenhuma"/"none" e cita números na
-  narrativa aponta uma etapa concluída como ativa.
+- **K-14** (P1/IP-022, 1) `adr init --dry-run` sem entrada útil lista o levantamento e sai 0; sem resposta
+  alguma, o erro cita `--answers` e não promete `--resume`.
+- **K-15** (P1/IP-022, 2) **descartado**: um §7 com texto depois de "não há ADRs" ser lido como "não se
+  aplica" é o comportamento decidido na 4.10.0 (`tests/test_adr.py:302-305`); o projeto disse que não tem
+  ADRs. Mudar isso é decisão, não defeito.
+- **K-16** (P5/IP-015) registro reconstruído nasce com `[unknown: ...]` em `Consequences`.
+- **K-17** (P2/IP-016, 2 e 3; P11/IP-001) `fix --weight`/`--slim` dizem o custo (tabelas, linhas, bytes).
+- **K-18** (P2/IP-016, 4) aviso quando o `fix` cria `.pre-fix-backup/` e o Git o vê.
+- **K-19** (P2/IP-016, 5) dica do `doctor` com a linha exata de `Constitution max size` e a versão do kit.
+- **K-20** (P2/IP-016, 7) arquivo de processo (`CLAUDE.md`, `AGENTS.md`, pastas de shim) não aciona o
+  aviso de footprint do hook `pre-edit` nem o `track_unclaimed_touch` do `track verify`.
 
 ## Decisões
 
-1. **Célula continua crua.** `_cells` corta só no `|` sem barra e devolve o texto como está no arquivo
-   (com o `\|`), para que reescrever a linha não mude um byte da célula.
-2. **Escape único** (`_index_checks.cell_text`) para tudo que o kit escreve numa célula: não escapa duas
-   vezes.
-3. **Código é ignorado só pelos dois detectores** (`file:///` e `accent-loss` v1). O v2 (codificação
-   dupla), que é determinístico e bloqueia o `migrate`, não muda. Bloco sem fechamento e crase sem par
-   não escondem nada: na dúvida, o aviso sai.
-4. **`fix --links` segue o mesmo critério do `doctor`:** link dentro de código não é reescrito.
-5. **Linhas do `accent-loss` na saída padrão** quando são até 10 ocorrências; acima disso, a dica do
-   `doctor --all`.
-6. **Nenhum comando novo e nenhum arquivo do dono reescrito.** O único arquivo gerenciado que muda é
-   `templates/audit.template.md`; o gate confere o `managed_file_edited` nos projetos (família do
-   IP-018).
+1. **K-17 é resumo, não diff** (a coluna `Weight` mexe em uma célula por linha; um diff seria ruído).
+2. **K-18 só avisa**; o `fix --gitignore` segue separado (A-17 adiado).
+3. **K-19 não mexe no README gerenciado do kit.** Primeiro mexi, e o gate mostrou `managed_file_edited` novo
+   no P2 (que editou o README à mão, IP-018). O `USAGE.md` já documenta as duas linhas de Settings.
+4. **K-20 vale também para o `track verify`**, para o hook e o `verify` não discordarem.
+5. **P11/IP-008 descartado:** a marca do atalho global não é defeito.
 
 ## Fora desta release
 
-- P11/IP-001 (diff no `fix --dry-run`), IP-005 (nome da lente), IP-006 (`## Verifiers`), IP-007
-  (`hooks install --only`), IP-008 (marca do atalho global).
-- P2/IP-016, itens 2 a 5, 7, 9 e 10; P5/IP-014 (pausar uma etapa).
+P11/IP-005, 006, 007; P2/IP-016 itens 9, 10, 11; P5/IP-014; P1/IP-023. Estão no plano privado (estágios 11,
+16, 23 e adiados).
 
 ## Gate de saída
 
-Suíte e `ruff` verdes com um teste por item; `doctor` 4.10.0 × 4.10.1 sobre o mesmo estado real dos
-projetos, só com as diferenças previstas; `update --dry-run` sem gravar nada; `update` real em cópia.
+Suíte e `ruff` verdes com um teste por item; `doctor` 4.10.1 × 4.10.2 sobre o mesmo estado real dos 11
+projetos, só com as diferenças previstas; `update --dry-run` nos projetos sem gravar nada; `update` real em
+cópia.

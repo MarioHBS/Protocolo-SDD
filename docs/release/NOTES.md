@@ -1,54 +1,27 @@
-# Notas — sdd-cli 4.10.1
+# Notas — sdd-cli 4.10.2
 
-Feito em 2026-11-28 na branch `4.10.1` (de `main` = 4.10.0). Seis correções (K-08 a K-13), 833 testes
-(baseline 735), `ruff` limpo.
+Feito em 2026-11-30 na branch `4.10.2` (de `main` = 4.10.1). Seis correções (K-14, K-16 a K-20; K-15
+descartado), 849 testes (baseline 833), `ruff` limpo. **Não publicada:** falta a confirmação do dono para
+tag, push e reinstalação.
 
 ## Verificação
 
-- **`pytest` e `ruff check src tests`:** 833 passed, ruff limpo, com Python 3.12.10. Testes novos:
-  `test_table_pipes.py`, `test_links_in_code.py`, `test_mojibake_code.py`, `test_doctor_summary.py`,
-  `test_template_tables.py` (confere as tabelas de todos os `.md` do kit) e
-  `test_active_stage_none.py`.
-- **`doctor` e `context` 4.10.0 × 4.10.1 sobre o MESMO estado real de 11 projetos** (P1 a P11,
-  somente leitura; 4.10.0 = tag extraída numa pasta temporária). Todos saem 0 nas duas versões.
-  Diferenças, todas conferidas nos arquivos:
-  - `kit_behind` (nota) em P4 e P11, os que já estavam na 4.10.0.
-  - P3: 3 `mojibake_v1` a menos, todos query string sem `=` escrita como código (`?lat&lon&radius`).
-  - P11: 1 `mojibake_v1` (regex entre crases) e 1 `abs_file_links` (`file:///` entre crases) a menos;
-    o fecho passa de "1 kind(s)" a "clean.".
-  - `context`: P2 apontava a etapa 015 e P7 a 025, ambas já fechadas, com `Active stage`
-    "nenhuma"/"none". Agora nenhuma etapa.
-- **`update --dry-run` nos 11 projetos:** exit 0 e o sha1 de `.sdd/`, `.claude/`, `.github/`, `.kilo/`,
-  `.gitignore` e dos `.md` da raiz é igual antes e depois. `templates/audit.template.md` aparece como
-  atualizável em todos, nunca como editado à mão. Os dois `hand-edited` do P2 (`README.md` e
-  `track-state.template.md`) são os antigos, do IP-018.
-- **`update` real em cópias de P2 (de 4.9.0) e P11 (de 4.10.0):** o template muda, o `doctor` sai
-  "clean.", sem `managed_file_edited`, e um segundo `update --dry-run` não tem o que fazer.
-
-## Decisões tomadas ao implementar
-
-1. **`_cells` devolve a célula crua** (com o `\|`), para que reescrever a linha preserve os bytes.
-2. **`_markdown.mask_code` só esconde código certo** (bloco fechado, crases em par dentro do mesmo
-   bloco). Bloco aberto ou crase solta não escondem nada.
-3. **`mojibake_v1` em código deixa de ser visto.** É o preço de não acusar regex e URL: um acento
-   perdido escrito entre crases ou em bloco de código não aparece mais. O v2 continua valendo em
-   qualquer lugar.
-4. **`file:///` é procurado sem diferenciar maiúsculas** no `doctor` (como antes) e agora também no
-   `fix --links`.
-5. **Dica do `abs_file_links`:** passou a dizer que o `fix --links` só reescreve alvo dentro do
-   projeto; os outros são editados à mão.
-6. **Contagem do fecho:** conta os tipos (`code`) com severidade `warn` do relatório inteiro; pode
-   subir em relação à 4.10.0 no mesmo projeto.
-7. **"Nenhuma etapa":** valor que começa por `none`, `nenhum`, `nenhuma` ou `n/a`, ou é só um traço.
-   Um slug como `none-handling` continua sendo uma etapa.
+- **`pytest` e `ruff check src tests`:** 849 passed, ruff limpo, Python 3.12.10. Testes novos em
+  `test_adr_init.py` (K-14, K-16), `test_fix_weight.py` (K-17, K-18), `test_constitution_budget.py` (K-19) e
+  `test_hooks.py` (K-20).
+- **`doctor` 4.10.1 × 4.10.2 sobre o MESMO estado real de 11 projetos** (somente leitura; 4.10.1 = tag
+  extraída numa pasta temporária): só `kit_behind` (nota) em P1, P2, P5 e P6, que estavam na 4.10.1.
+  A primeira rodada mostrou também `managed_file_edited` em P2 (`.sdd/README.md`), efeito de eu ter
+  acrescentado texto ao README gerenciado no K-19; revertido (decisão 3 do PLAN).
+- **`update --dry-run` nos 9 projetos que usam o kit atual:** nada gravado (`.sdd/` com a mesma lista de
+  arquivos, tamanhos e datas antes e depois). P1, P2, P5 e P6 só trocam `kit_version`; P4 e P11 atualizam
+  `templates/audit.template.md`; P7, P9 e P10 atualizam skills (`sdd-close`, `sdd-decide`...).
+  Os dois `hand-edited` do P2 são os antigos.
+- **`update` real em cópia do P4 (de 4.10.0):** atualiza o template, `kit_version` vai a 4.10.2, as notas
+  da versão saem, `doctor` limpo.
 
 ## Não verificado
 
-- Sem vistoria final por agente separado (a 4.10.0 teve uma; esta é só de correções e foi revista pelo
-  próprio autor).
-- `markdownlint` não foi rodado: o MD056 é conferido pelo teste do kit, que conta as células.
-- A saída colorida num terminal real.
-
-## Fica para depois
-
-P11/IP-001 e IP-005 a IP-008; P2/IP-016, itens 2 a 5, 7, 9 e 10; P5/IP-014 (pausar uma etapa).
+- O texto de `adr init --dry-run` com `--json` vem depois das linhas da entrevista (ela imprime o
+  levantamento antes de pedir a primeira resposta); quem lê o JSON precisa começar no `{`.
+- O aviso do K-18 depende do `git check-ignore`; sem Git no PATH ele não aparece.
