@@ -1,5 +1,22 @@
 # Changelog — sdd-cli
 
+## [4.10.3] — In progress
+
+With more than a hundred stages, the open ones are at the bottom of the list.
+
+### Added
+
+- `sddkit active <on|off|sync>`, opt-in: one link per open stage in `.sdd/stages/_active/` and the same in
+  `.sdd/ACTIVE`, both git-ignored. A view only: stages never move and only links are removed. The choice is
+  `features.active_view` in the manifest, so it adds nothing to a session's context.
+- Once on, the `post-edit` hook (edits under `.sdd/`), `context` and `session sync` refresh it silently.
+- `doctor` note `active_view_recommended` above 100 stages, until the owner decides.
+
+### Changed
+
+- Scans of `.sdd/` (`fix`, `impact`, mojibake, track link checks) skip `stages/_active/`, and stage counts
+  skip folders that start with `_`.
+
 ## [4.10.2] — In progress
 
 Small fixes from the friction logs of 2026-11-27 and 2026-11-28 (P1, P2 and P5). No new command and no

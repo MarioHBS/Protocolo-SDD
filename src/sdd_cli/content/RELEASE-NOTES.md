@@ -5,6 +5,11 @@ kit and the bundled one; `sddkit update --notes` prints them again without chang
 A line starting with `Manual action:` is something the project has to do by hand, because the
 kit never edits the constitution or any other file you own.
 
+## 4.10.3
+
+- New, opt-in: `sddkit active on` lists the open stages first, as links in `.sdd/stages/_active/` (and as text in `.sdd/ACTIVE`). Stages never move; `sddkit active off` removes the view. The `post-edit` hook, `context` and `session sync` keep it current without printing anything.
+- `doctor` suggests it (a note) in a project with more than 100 stages, until you turn it on or off.
+
 ## 4.10.2
 
 - `sddkit adr init --dry-run` in a session with no terminal (or where the input ends) lists the decisions without a record and exits 0, instead of failing; without a dry run, the error names `--answers FILE.json`. Records it reconstructs now say `[unknown: not recorded in the source]` under `Consequences`.
