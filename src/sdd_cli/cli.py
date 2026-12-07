@@ -1874,6 +1874,7 @@ def cmd_session(args) -> None:
     action = args.session_command
     current = _session.load(root, track)
     if action == "sync":
+        _active.refresh(root)
         if state == "IMPLEMENTING":
             current = current if current and not current.get("invalid") else _session.new(state, stage)
             current["state"] = "IMPLEMENTING"

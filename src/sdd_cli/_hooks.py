@@ -21,7 +21,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
-from . import _tracks
+from . import _active, _tracks
 
 EDIT_MATCHER = "Edit|Write|MultiEdit"
 EVENTS = {"pre-edit": "PreToolUse", "post-edit": "PostToolUse"}
@@ -116,6 +116,8 @@ def run(event: str, stdin_text: str, doctor_payload: Callable[[Path], dict]) -> 
         rel = relative_path(root, raw)
         if rel is None:
             return ""
+        if event == "post-edit" and rel.startswith(".sdd/"):
+            _active.refresh(root)
         answer = _pre_edit(root, rel) if event == "pre-edit" else _post_edit(root, rel, doctor_payload)
         return json.dumps(answer) if answer else ""
     except Exception:  # noqa: BLE001 - a hook must never fail the edit it watches
