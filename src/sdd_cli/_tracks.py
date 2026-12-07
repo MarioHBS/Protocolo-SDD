@@ -22,7 +22,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import _headings, _lock, _user_files
+from . import _active, _headings, _lock, _user_files
 
 LOCK_NAME = ".lock"
 LEDGER_NAME = ".reservations.json"
@@ -586,7 +586,7 @@ def stale_references(sdd: Path, slugs: list[str], live_only: bool = False) -> li
     found = []
     candidates = [sdd / n for n in _LIVE_INDEXES] if live_only else sorted(sdd.rglob("*.md"))
     for path in candidates:
-        if not path.is_file():
+        if not path.is_file() or _active.in_view(path):
             continue
         parts = path.relative_to(sdd).parts
         if parts[0] in {".pre-fix-backup", ".pre-migrate-backup", "archive"} or parts[:2] == ("tracks", "_closed"):

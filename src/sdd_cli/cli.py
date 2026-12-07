@@ -1726,7 +1726,8 @@ def cmd_fix(args) -> None:
     if use_eol:
         # `.sdd/` plus the kit's managed files outside it (shims, provider agents), minus the kit's
         # own backups, which are exact copies of what the files were (F-02).
-        eol_paths = [p for p in sorted(sdd.rglob("*")) if not _BACKUP_PARTS.intersection(p.parts)]
+        eol_paths = [p for p in sorted(sdd.rglob("*"))
+                     if not _BACKUP_PARTS.intersection(p.parts) and not _active.in_view(p)]
         managed = (manifest.load(root) or {}).get("managed_files", {})
         eol_paths += [root / rel for rel in sorted(managed)
                       if not rel.startswith(".sdd/") and (root / rel).suffix.lower() in _TEXT_SUFFIXES]
@@ -2524,6 +2525,8 @@ def cmd_impact(args) -> None:
     needle = re.compile(rf"(?<![A-Z0-9-]){re.escape(args.decision)}(?![A-Z0-9-])")
     hits: list[dict] = []
     for path in sorted((root / ".sdd").rglob("*.md")):
+        if _active.in_view(path):
+            continue
         for number, line in enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             if needle.search(line):
                 hits.append({"path": str(path.relative_to(root)).replace("\\", "/"), "line": number, "text": line.strip()})
@@ -2553,7 +2556,8 @@ def cmd_evaluate(args) -> None:
     result = {"schema_version": 1, "command": "evaluate", "generated_at": datetime.now(UTC).isoformat(),
               "kit_version": KIT_VERSION, "project_kit_version": doctor["sdd"],
               "context": {"startup_estimated_tokens": context.get("startup_estimated_tokens", 0), "files": context.get("budget", [])},
-              "artifacts": {"stages": len([p for p in stages.iterdir() if p.is_dir()]) if stages.is_dir() else 0,
+              "artifacts": {"stages": len([p for p in stages.iterdir() if p.is_dir() and not p.name.startswith("_")])
+                        if stages.is_dir() else 0,
                             # `_closed/` is the archive bucket, not a track (TK-04)
                             "tracks": len([p for p in tracks.iterdir()
                                            if p.is_dir() and not p.name.startswith(("_", "."))]) if tracks.is_dir() else 0},
@@ -2864,7 +2868,7 @@ def _active_stage_report_state(root: Path) -> str:
     stages_dir = root / ".sdd" / "stages"
     if not stages_dir.exists():
         return "closed"
-    stage_dirs = [d for d in stages_dir.iterdir() if d.is_dir()]
+    stage_dirs = [d for d in stages_dir.iterdir() if d.is_dir() and not d.name.startswith("_")]
     if not stage_dirs:
         return "closed"
     has_open = any(not (d / "report.md").exists() for d in stage_dirs)

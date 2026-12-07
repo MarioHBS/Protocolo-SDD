@@ -208,7 +208,7 @@ def clear_state(root: Path) -> None:
 
 def project_signals(root: Path) -> dict:
     sdd = root / ".sdd"
-    stages = [p.name for p in (sdd / "stages").iterdir() if p.is_dir()] if (sdd / "stages").is_dir() else []
+    stages = [p.name for p in (sdd / "stages").iterdir() if p.is_dir() and not p.name.startswith("_")] if (sdd / "stages").is_dir() else []
     tracks = [p.name for p in (sdd / "tracks").iterdir() if p.is_dir() and not p.name.startswith(".")] \
         if (sdd / "tracks").is_dir() else []
     stack = sorted({m for m in _STACK_MARKERS for _ in root.glob(m)}

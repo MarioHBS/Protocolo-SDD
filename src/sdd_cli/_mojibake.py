@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import _markdown
+from ._active import in_view
 
 # ----------------------------------------------------------------- detector
 
@@ -134,7 +135,7 @@ def scan_tree(root: Path, *, suffixes: tuple[str, ...] = (".md",)) -> list[FileR
     omitted so the caller isn't flooded with no-ops)."""
     out: list[FileReport] = []
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or p.suffix not in suffixes or BACKUP_DIR in p.parts:
+        if not p.is_file() or p.suffix not in suffixes or BACKUP_DIR in p.parts or in_view(p):
             continue
         rep = scan_file(p)
         if rep.v2 or rep.v1 or not rep.is_utf8:

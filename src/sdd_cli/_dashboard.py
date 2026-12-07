@@ -56,7 +56,7 @@ def build_views(root: Path, doctor: dict, context: dict, sections: list[tuple[st
     if constitution:
         constitution.append("\nhot = read at every session start; cold = only when a task needs it")
 
-    stage_dirs = sorted(p for p in (sdd / "stages").iterdir() if p.is_dir()) if (sdd / "stages").is_dir() else []
+    stage_dirs = sorted(p for p in (sdd / "stages").iterdir() if p.is_dir() and not p.name.startswith("_")) if (sdd / "stages").is_dir() else []
     track_dirs = sorted(p for p in (sdd / "tracks").iterdir() if p.is_dir() and not p.name.startswith(".")) \
         if (sdd / "tracks").is_dir() else []
     stages = [f"stages ({len(stage_dirs)}):"] + [f"  {p.name}  [{_stage_status(p)}]" for p in stage_dirs]
