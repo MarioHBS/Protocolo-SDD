@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import (
+    _active,
     _adr,
     _adr_checks,
     _adr_init,
@@ -871,9 +872,50 @@ def _find_project_root(start: Path) -> Path:
     return start
 
 
+def _ignore_active_view(root: Path) -> None:
+    """Add the two generated paths to .gitignore when Git would see them."""
+    ignore = root / ".gitignore"
+    lines = ignore.read_text(encoding="utf-8").splitlines() if ignore.is_file() else []
+    probes = (f".sdd/stages/{_active.LINKS_DIR}/probe", f".sdd/{_active.POINTER}")
+    missing = [entry for entry, probe in zip(_active.IGNORE_ENTRIES, probes, strict=True)
+               if entry not in lines and _git_already_ignores(root, probe, no_index=True) is False]
+    if missing:
+        _append_gitignore(root, "# sddkit active: generated view of the open stages", missing)
+
+
+def cmd_active(args) -> None:
+    root = Path(args.path).resolve()
+    if not (root / ".sdd").is_dir():
+        die(f"no .sdd/ found in {root}")
+    command = args.active_command
+    try:
+        if command == "off":
+            _active.set_state(root, False)
+            _active.remove(root)
+            print("off")
+            return
+        if command == "on":
+            _active.set_state(root, True)
+        elif not _active.state(root):
+            print(f"off: `{CLI_NAME} active on` turns it on")
+            return
+        result = _active.sync(root)
+        if command == "on":
+            _ignore_active_view(root)
+    except (OSError, ValueError) as exc:
+        die(str(exc))
+    for problem in result["problems"]:
+        print(f"warning: {problem}", file=sys.stderr)
+    print(f"open stages: {', '.join(result['open']) or '(none)'} -> .sdd/stages/{_active.LINKS_DIR}/")
+    if command == "on":
+        print(f"tip: exclude .sdd/stages/{_active.LINKS_DIR}/ from linters that follow links")
+
+
 def cmd_context(args) -> None:
     given = Path(args.path).resolve()
-    data = _context_payload(_find_project_root(given), args.budget)
+    project = _find_project_root(given)
+    _active.refresh(project)
+    data = _context_payload(project, args.budget)
     if args.json:
         _emit_json(data)
         return
@@ -3811,6 +3853,13 @@ _HELP_DETAILS: dict[str, tuple[str, str]] = {
                  "sddkit discover                                  # how it works + skill path\n"
                  "sddkit discover --check discovery.json           # validate, show the summary\n"
                  "sddkit discover --check discovery.json --against .   # is the project's stage list complete?"),
+    "active": ("Opt-in view: one link per open stage (spec.md, no report.md) inside .sdd/stages/_active/, so "
+               "open work shows first in the file tree. Stages never move; only links are removed.",
+               "sddkit active on\nsddkit active off"),
+    "active on": ("Turn the view on, git-ignore it and build it.", "sddkit active on"),
+    "active off": ("Turn it off, remove the links and silence the doctor suggestion.", "sddkit active off"),
+    "active sync": ("Rebuild the view. The post-edit hook, `context` and `session sync` already do it.",
+                    "sddkit active sync"),
     "context": ("Print only what a session needs to start: Settings and Current state, the active stage's "
                 "files and, with --budget, what each file costs in tokens (bytes/4, an estimate).",
                 "sddkit context\nsddkit context --budget       # hot (read at startup) vs cold files\nsddkit context --json"),
@@ -4020,6 +4069,15 @@ examples:
     disc.add_argument("--check", metavar="FILE", help="validate FILE (sdd-discovery/v1) and print its summary; writes nothing")
     disc.add_argument("--against", metavar="PROJECT", help="with --check: compare the planned stages with PROJECT's (read-only)")
     disc.set_defaults(func=cmd_discover)
+
+    act = sub.add_parser("active", help="show the open stages first, under .sdd/stages/_active/ (opt-in)")
+    act_sub = act.add_subparsers(dest="active_command", required=True)
+    for name, blurb in (("on", "turn the view on and build it"),
+                        ("off", "turn it off and remove the links"),
+                        ("sync", "rebuild the links and .sdd/ACTIVE from disk")):
+        item = act_sub.add_parser(name, help=blurb)
+        item.add_argument("path", nargs="?", default=".", help="project root (default: .)")
+        item.set_defaults(func=cmd_active)
 
     ctx = sub.add_parser("context", help="print the minimal session context")
     ctx.add_argument("path", nargs="?", default=".", help="project root (default: .)")

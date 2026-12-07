@@ -15,7 +15,7 @@ Commands by purpose:
 |---------|----------|
 | Set up | `sddkit init`, `sddkit providers`, `sddkit update`, `sddkit migrate` |
 | Diagnose | `sddkit doctor`, `sddkit fix`, `sddkit health`, `sddkit context`, `sddkit evaluate` |
-| Work | `sddkit session`, `sddkit scaffold`, `sddkit track`, `sddkit hooks`, `sddkit seq`, `sddkit deps`, `sddkit impact` |
+| Work | `sddkit session`, `sddkit active`, `sddkit scaffold`, `sddkit track`, `sddkit hooks`, `sddkit seq`, `sddkit deps`, `sddkit impact` |
 | Document | `sddkit document`, `sddkit adr`, `sddkit manual` |
 | Observe | `sddkit dashboard` |
 | Feedback | `sddkit proposals` |
@@ -229,6 +229,22 @@ ignored by Git.
 ---
 
 ## Work
+
+### `sddkit active <on|off|sync> [PATH]`
+
+In a project with many stages, the open ones sit at the end of `.sdd/stages/`. `on`
+puts one link per open stage (`spec.md` and no `report.md`, tracks included) in
+`.sdd/stages/_active/`, writes the same as text in `.sdd/ACTIVE`, and git-ignores
+both. It is a view: stages never move, and only links are ever removed.
+
+`sddkit active on`, `sddkit active off`, `sddkit active sync`. Once on, the view
+keeps itself current, printing nothing: the `post-edit` hook (see `sddkit hooks`),
+`context` and `session sync` rebuild it. The choice is recorded in
+`.sdd/.sdd-manifest.json`, so it costs a session no context.
+
+Links are junctions on Windows (no administrator needed) and symlinks elsewhere.
+Tools that follow links see each open stage twice: exclude `.sdd/stages/_active/`
+from such linters.
 
 ### `sddkit session <resume|status|pause|close|sync>`
 
