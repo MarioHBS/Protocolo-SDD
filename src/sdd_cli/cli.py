@@ -1475,6 +1475,9 @@ def _doctor_payload(root: Path) -> dict:
     if tracked:
         findings.append({"severity": "note", "code": "backup_tracked",
                          "count": len(tracked), "path": tracked[0]})
+    stage_total = _active.recommended(root)
+    if stage_total:
+        findings.append({"severity": "note", "code": "active_view_recommended", "count": stage_total})
     return {"version": 1, "command": "doctor", "project": str(root),
             "cli_path": _cli_executable_path(),
             "sdd": (manifest_data or {}).get("kit_version", "v1 (no manifest)"),

@@ -62,6 +62,8 @@ _TEXT: dict[str, tuple[str, str]] = {
                                "have the agent finish its tasks, then delete the file (or delete it if you no longer need it)"),
     "cli_older_than_project": ("the installed sddkit is older than this project's kit",
                                "reinstall the CLI from the current checkout"),
+    "active_view_recommended": ("{count} stages: the open ones sit at the end of the list",
+                                "sddkit active on lists them first (sddkit active off silences this)"),
     "kit_behind": ("this project's kit is {kit}, older than the installed sddkit {cli}",
                    "sddkit update --notes to read what changed, then sddkit update --dry-run"),
     "lock_without_audit": ("locked stage {stage} has no Locked-by-audit line in its spec",
