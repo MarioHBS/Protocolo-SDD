@@ -1,7 +1,7 @@
 # Notas — sdd-cli 4.10.3
 
 Feito em 2026-12-07 na branch `4.10.3` (de `main` = 4.10.2). Um recurso opcional (A-01 a A-04), 864 testes,
-`ruff` limpo. **Não publicada:** falta a confirmação do dono para tag, push e reinstalação.
+`ruff` limpo. Publicada em 2026-12-07 (tag `v4.10.3`) com a confirmação do dono.
 
 ## Verificação
 

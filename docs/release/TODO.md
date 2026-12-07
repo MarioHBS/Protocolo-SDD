@@ -15,4 +15,4 @@
 - [x] ponta a ponta numa cópia com mais de 200 etapas
 - [x] `doctor` 4.10.2 × 4.10.3 nos projetos e `update --dry-run`
 - [x] `docs/release/NOTES.md`
-- [ ] tag `v4.10.3`, fast-forward `main`, push (só com confirmação do dono)
+- [x] tag `v4.10.3`, fast-forward `main`, push (só com confirmação do dono)

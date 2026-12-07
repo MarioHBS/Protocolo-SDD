@@ -1,6 +1,6 @@
 # Changelog — sdd-cli
 
-## [4.10.3] — In progress
+## [4.10.3] — 2026-12-07
 
 With more than a hundred stages, the open ones are at the bottom of the list.
 
