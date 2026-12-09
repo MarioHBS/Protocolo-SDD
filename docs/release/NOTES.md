@@ -1,8 +1,7 @@
 # Notas — sdd-cli 4.11.0
 
 Feito em 2026-12-09 na branch `4.11.0` (de `main` = 4.10.3). Duas mudanças (V-01 e V-02), 882 testes,
-`ruff` limpo. **Preparada, não publicada:** falta a confirmação do dono para a tag `v4.11.0`, o
-fast-forward de `main` e o push.
+`ruff` limpo. Publicada em 2026-12-09 (tag `v4.11.0`) com a confirmação do dono.
 
 ## Verificação
 

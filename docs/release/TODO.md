@@ -13,4 +13,4 @@
 - [x] fixture com critério em prosa e em EARS no mesmo `evals.md`
 - [x] fixture no formato do KNN (sem travessão, cabeçalho em português) migra sem `ambiguous`
 - [x] `docs/release/NOTES.md`
-- [ ] tag `v4.11.0`, fast-forward `main`, push (só com confirmação do dono)
+- [x] tag `v4.11.0`, fast-forward `main`, push (só com confirmação do dono)
