@@ -135,6 +135,11 @@ section 5 with `See \`evals.md\`.`, and changes TODO final verification to point
 that source. A conflict between an existing eval list and the spec blocks all
 writes and is listed for a human decision. Re-running after success is idempotent.
 
+The reader accepts the spec's section 5 under an English or Portuguese heading (`Acceptance
+criteria`, `Critérios de aceitação`, `Critérios de aceite`) and keeps that heading when it writes the
+pointer. An `evals.md` line may separate the ID from the text with an em dash, an en dash, a hyphen,
+a colon or just a space.
+
 ---
 
 ## Diagnose
@@ -604,6 +609,8 @@ disagreement (`feature_mismatch`).
 - **Eval Driven Development** — off by default. `evals.md` is the single source of
   a stage's acceptance criteria (`E-NNN`); items may be `[x]` met, `[-]` not
   applicable, `[!]` evaluated and not met.
+  A criterion may optionally read `WHEN <condition> THE SYSTEM SHALL <behavior>` (EARS, always in
+  English) inside the same line; prose stays valid and nothing has to be rewritten.
 
 ---
 
