@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from . import _docs_mirror
+
 PLAN_NAME = "documentation.json"
 STATE_NAME = ".document-interview.json"
 DEPTHS = ("minimal", "medium", "comprehensive")
@@ -111,6 +113,7 @@ def validate(data: dict) -> dict:
             "covers": [str(x) for x in item.get("covers", [])],
             "location": str(location) if location else None,
             "origin": str(item.get("origin", "new")),
+            "mirror": _docs_mirror.MIRROR_KIND if item.get("mirror") == _docs_mirror.MIRROR_KIND else "",
         })
     depth = str(data.get("depth", "minimal"))
     if depth not in DEPTHS:
@@ -273,7 +276,8 @@ def preset(depth: str) -> list[dict]:
               doc("api-reference.md", "API/contract reference"),
               doc("glossary.md", "domain terms"),
               doc("decisions.md", "a readable view of the decision records (the ADRs live in .sdd/decisions/; "
-                                  "this document cites them and is never the source)")]
+                                  "this document is generated from them and is never the source)",
+                  mirror=_docs_mirror.MIRROR_KIND)]
     if depth == "medium":
         return medium
     return [readme,
@@ -284,7 +288,10 @@ def preset(depth: str) -> list[dict]:
             doc("DOC-005-domain-events.md", "events and their consumers"),
             doc("DOC-006-security.md", "threat model and controls"),
             doc("DOC-007-compliance.md", "regulatory obligations and evidence"),
-            doc("DOC-008-operations.md", "runbooks, deploy, monitoring")]
+            doc("DOC-008-operations.md", "runbooks, deploy, monitoring"),
+            doc("DOC-009-decisions.md", "a readable view of the decision records (the ADRs live in .sdd/decisions/; "
+                                        "this document is generated from them and is never the source)",
+                mirror=_docs_mirror.MIRROR_KIND)]
 
 
 # ---------------------------------------------------------------- interview
@@ -458,7 +465,9 @@ def write_stubs(root: Path, plan: dict) -> tuple[list[str], list[str]]:
             skipped.append(str(target))
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(stub_text(plan, item), encoding="utf-8", newline="\n")
+        text = _docs_mirror.render_document(root, plan, item, target) if _docs_mirror.is_mirror(item) \
+            else stub_text(plan, item)
+        target.write_text(text, encoding="utf-8", newline="\n")
         created.append(str(target))
     return created, skipped
 
@@ -479,6 +488,12 @@ def findings(root: Path) -> list[dict]:
         if not target.is_file():
             out.append({"severity": "note", "code": "docs_missing_file", "path": shown})
             continue
+        if _docs_mirror.is_mirror(item):
+            state = _docs_mirror.status(root, target)
+            if state == _docs_mirror.STALE:
+                out.append({"severity": "note", "code": "docs_mirror_stale", "path": shown})
+            elif state in (_docs_mirror.EDITED, _docs_mirror.HANDWRITTEN):
+                out.append({"severity": "warn", "code": "docs_mirror_edited", "path": shown, "state": state})
         if target.name.lower().startswith("readme"):
             continue  # a README follows its own conventions; the header rule is for the documentation set
         head = target.read_text(encoding="utf-8", errors="replace")[:1500]

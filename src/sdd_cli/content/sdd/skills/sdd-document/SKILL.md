@@ -33,13 +33,15 @@ and let the user adjust. Do not present them as rigid tiers — they are anchors
   specs already carry the knowledge.
 - **Medium** — adds a small fixed core: architecture overview, data model,
   API/contract reference, glossary, and a view of the decision records (ADRs;
-  the records themselves live in `.sdd/decisions/`, and a document that mirrors
-  them cites or copies them, never replaces them). Fits projects
+  the records live in `.sdd/decisions/`; this document is a **generated mirror**
+  of their index: `sddkit document --refresh` writes it, nobody edits it). Fits projects
   with a real user base, a second developer arriving, or a long life ahead.
 - **Comprehensive** — a numbered, versioned corpus (e.g. `DOC-001`…) covering
   architecture, governance, roles/permissions, state machines, domain events,
-  security, compliance, operations. Fits regulated domains, financial cores,
-  multi-team work, or anything where an auditor may ask "why".
+  security, compliance, operations, and the decisions mirror (numbered like the
+  rest). Fits regulated domains, financial cores, multi-team work, or anything
+  where an auditor may ask "why". At this level every `D-NNN` has a record
+  (`sddkit doctor` notes the ones that do not).
 
 Guidance for the recommendation:
 
@@ -80,6 +82,9 @@ constitution and the manifest and leaves a one-line pointer in §7.
   the header it requires (version, last-updated date, "planned" marker) and the
   numbering. `sddkit doctor` reports a planned file that is missing or lacks its
   header.
+- The decisions document is a mirror: never write in it. After a new or changed
+  record, run `sddkit document --refresh`; it refuses a file that was written in
+  by hand, and `sddkit doctor` says when the mirror is behind (`docs_mirror_stale`).
 - **Documentation follows ground truth.** Never document intended behavior as if
   it were implemented. If a document describes something not yet built, mark it
   explicitly as planned.

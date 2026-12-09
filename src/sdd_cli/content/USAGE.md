@@ -173,8 +173,8 @@ The closing line counts the kinds of warning shown. Findings (`code`, severity):
 | Backlog | `backlog_orphan`, `queue_row_without_section` | Backlog and provisional queue disagree. |
 | Audit | `lock_without_audit` (note), `lock_audit_mismatch`, `light_hits_audit_trigger` | The spec-lock gate, read from files, for stages still open only (never a closed one). A locked `full` stage whose spec has no `Locked-by-audit:` line, unless it is in `CLOSING` or its `todo.md` has no open item (run the `sdd-audit` skill, record the rounds in `audit.md`); a `Locked-by-audit:` line that disagrees with `audit.md` (round, `fixed B/M`, `dismissed`, or a last round that is not `READY TO LOCK`); a `light` stage whose `Touches` paths match a glob listed under `## Triggers` in `.sdd/audit-lenses.md`, a file you own. |
 | Weight | `weight_column_missing` (note; `sddkit fix --weight --dry-run`), `weight_light_without_reason` | The stage index has no `Weight` column, which `sdd-audit` reads to tell `light` from `full`. A stage marked `light` in the optional `Weight` column of section 5 has no one-sentence reason (`light: only fixes a typo`). |
-| Documentation | `docs_missing_file`, `docs_missing_header`, `docs_path_outside_project` | The documentation plan versus disk. |
-| Decisions | `adr_duplicate_id` (error), `adr_status_invalid`, `adr_without_decision`, `decision_row_adr_missing`, `adr_implemented_without_ref`, `adr_superseded_without_successor`, `adr_index_stale` (`sddkit adr index`), `adr_external_path_missing`, `decisions_dir_missing` (note; `sddkit adr new`, `sddkit adr init`) | Records in `.sdd/decisions/` against section 3 and the section 7 field `Decision records` (`internal`, `external — <path>` or "not applicable"). Two files with one id are an error; a status outside the cycle (`proposta`, `aceita`, `implementada`, `substituída`, `obsoleta`); a record whose `decision:` is not a row of section 3; a row whose `Record` cell cites a record that is gone; `implementada` with no `implemented_in`; `substituída` with no existing successor; an index that no longer matches the frontmatter; an `external` path that does not exist. A project with locked decisions and no `.sdd/decisions/` gets one note, never a warning: writing "not applicable" in section 7 silences it, and `external` projects are not asked for the folder. |
+| Documentation | `docs_missing_file`, `docs_missing_header`, `docs_path_outside_project`, `docs_mirror_stale` (note; `sddkit document --refresh`), `docs_mirror_edited` | The documentation plan versus disk. A decisions document the plan marks as a mirror is generated from `.sdd/decisions/`: it can fall behind the records, or have been written in by hand (never overwritten). |
+| Decisions | `decision_without_adr` (note; only at the `comprehensive` documentation level), `adr_duplicate_id` (error), `adr_status_invalid`, `adr_without_decision`, `decision_row_adr_missing`, `adr_implemented_without_ref`, `adr_superseded_without_successor`, `adr_index_stale` (`sddkit adr index`), `adr_external_path_missing`, `decisions_dir_missing` (note; `sddkit adr new`, `sddkit adr init`) | Records in `.sdd/decisions/` against section 3 and the section 7 field `Decision records` (`internal`, `external — <path>` or "not applicable"). Two files with one id are an error; a status outside the cycle (`proposta`, `aceita`, `implementada`, `substituída`, `obsoleta`); a record whose `decision:` is not a row of section 3; a row whose `Record` cell cites a record that is gone; `implementada` with no `implemented_in`; `substituída` with no existing successor; an index that no longer matches the frontmatter; an `external` path that does not exist. A project with locked decisions and no `.sdd/decisions/` gets one note, never a warning: writing "not applicable" in section 7 silences it, and `external` projects are not asked for the folder. |
 | Session | `session_inconsistent`, `session_state_mismatch`, `session_branch_mismatch`, `session_branch_merged` (note) | A saved session that no longer fits reality; `session_branch_merged` when the session's branch is already merged into the current one (run `sddkit session sync`). |
 | Tracks | `track_not_started`, `track_not_incorporated`, `track_closed_in_place` (note; `sddkit track close`), `track_link_stale` (note; a link in `constitution.md`, `roadmap.md`, `backlog.md` or `README.md` still points at `tracks/<slug>/` of a track now under `tracks/_closed/`), `track_overlap` (error), `track_claims_invalid`, `sequence_duplicate` (error) | Track hygiene, colliding footprints, two files with the same number. |
 | Worktrees | `inside_linked_worktree`, `nested_worktree_copies`, `nested_worktree_copies_ignored` (note; already `.gitignore`'d, but a test/lint tool still scans it by path; the advice follows the stack: `analyzer.exclude` for Dart/Flutter, vitest/eslint/tsconfig for JavaScript, a generic line otherwise, and the note goes away once that config names the folder) | A stale copy of `.sdd/` (see `sddkit track`). |
@@ -394,7 +394,7 @@ read it before changing the decision.
 
 ## Document
 
-### `sddkit document [PATH] [--resume] [--answers FILE] [--create-stubs] [--dry-run]`
+### `sddkit document [PATH] [--resume] [--answers FILE] [--create-stubs] [--refresh] [--dry-run]`
 
 Documentation as an **active** tool: the CLI interviews you, one question at a
 time, until the plan is detailed:
@@ -412,14 +412,22 @@ time, until the plan is detailed:
 7. documentation that already exists: adopt it into the plan or ignore it.
 
 It saves `.sdd/documentation.json` (yours: `update`/`migrate` never touch it),
-turns the Documentation feature on in the constitution **and** the manifest, and
-leaves a one-line pointer in section 7. Answers are saved after every step:
+records the chosen depth as the `Documentation` level in the constitution **and**
+the manifest (`documentation_level`), and leaves a one-line pointer in section 7. Answers are saved after every step:
 `--resume` continues an interrupted interview. `--create-stubs` creates the
 missing files (existing files are never overwritten).
 
 Without a terminal — an agent session — pass the same answers as JSON:
 `sddkit document --answers plan.json --dry-run`, then again without `--dry-run`.
 `sddkit doctor` keeps the plan honest (missing files, missing headers).
+
+At the `medium` and `comprehensive` levels the plan includes a decisions document
+(`decisions.md`, or `DOC-009-decisions.md` when numbered) that is a **mirror** of
+`.sdd/decisions/`: generated, with a marker and the hash of what was generated, never a
+second source. `sddkit document --refresh` regenerates it without an interview (creating it
+if missing). A mirror someone wrote in, or a file of yours at that path with no marker, is
+refused and left untouched (exit 1); `sddkit doctor` reports `docs_mirror_stale` when the
+records moved on and `docs_mirror_edited` when it was written in.
 
 ### `sddkit adr <new|index|init>`
 

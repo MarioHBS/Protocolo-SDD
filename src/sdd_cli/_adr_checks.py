@@ -12,7 +12,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from . import _adr, _decisions
+from . import _adr, _decisions, _doc_level
 
 _RECORD_LINK_RE = re.compile(r"\bADR-(\d+)\b")
 _URL_RE = re.compile(r"(?i)^[a-z][a-z0-9+.-]*://")
@@ -113,6 +113,14 @@ def findings(root: Path) -> list[dict]:
                     out.append({"severity": "warn", "code": "decision_row_adr_missing",
                                 "decision": row["id"], "adr": _adr.adr_id(int(number)),
                                 "path": ".sdd/constitution.md"})
+
+    # --- L-01/L-03: at the comprehensive documentation level every decision has a record
+    if table is not None and mode != _decisions.MODE_EXTERNAL \
+            and _doc_level.effective(root, _doc_level.settings_token(text))[0] == "comprehensive":
+        bare = [r["id"] for r in table if not r["placeholder"] and not _RECORD_LINK_RE.search(r["record"])]
+        if bare:
+            out.append({"severity": "note", "code": "decision_without_adr", "count": len(bare),
+                        "first": ", ".join(bare[:3]), "path": ".sdd/constitution.md"})
 
     # --- the index and the folder itself
     if records and _adr.index_is_stale(root):
