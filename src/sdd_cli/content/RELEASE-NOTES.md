@@ -5,6 +5,11 @@ kit and the bundled one; `sddkit update --notes` prints them again without chang
 A line starting with `Manual action:` is something the project has to do by hand, because the
 kit never edits the constitution or any other file you own.
 
+## 4.11.0
+
+- A criterion in `evals.md` may optionally read `WHEN <condition> THE SYSTEM SHALL <behavior>` (EARS, always in English), inside the same line. Nothing changes for criteria already written, and prose stays valid. The evals template and `sdd-specify` show both forms.
+- `sddkit migrate --edd-source-of-truth` now reads a spec whose section 5 is `## 5. Critérios de aceitação` and an `evals.md` whose lines are `E-001 text` with no dash, instead of stopping with `ambiguous`. It keeps your heading when it writes the pointer.
+
 ## 4.10.3
 
 - New, opt-in: `sddkit active on` lists the open stages first, as links in `.sdd/stages/_active/` (and as text in `.sdd/ACTIVE`). Stages never move; `sddkit active off` removes the view. The `post-edit` hook, `context` and `session sync` keep it current without printing anything.

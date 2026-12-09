@@ -1,5 +1,22 @@
 # Changelog — sdd-cli
 
+## [4.11.0] — 2026-12-09
+
+The EDD parser reads real-project formats, and a criterion may follow a fixed grammar.
+
+### Added
+
+- V-01: optional wording `WHEN <condition> THE SYSTEM SHALL <behavior>` (EARS, in English whatever the
+  project's language) inside the same `evals.md` line. The ID, the state and `evidence:` do not change,
+  prose stays valid, and nothing has to be migrated. The evals template and the `sdd-specify` skill show it.
+
+### Fixed
+
+- V-02: `migrate --edd-source-of-truth` no longer answers `ambiguous` for a project that writes section 5
+  as `## 5. Critérios de aceitação` or an `evals.md` line as `E-001 text` (no dash). The heading may be
+  English or Portuguese, the separator an em dash, an en dash, a hyphen, a colon or a space, and the
+  pointer keeps the project's own heading. `scaffold` and `doctor` read section 5 the same way.
+
 ## [4.10.3] — 2026-12-07
 
 With more than a hundred stages, the open ones are at the bottom of the list.
