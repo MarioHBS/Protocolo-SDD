@@ -44,8 +44,9 @@ When activated, do this in order:
    Cross-cutting utilities (valid in any state): `sdd-reconcile` (realign the
    indexes with disk), `sdd-document` (only when the Documentation feature is
    on), `sdd-track` (only when `Parallel tracks: on`), `sdd-discover`
-   (re-check the project's scope) and `sdd-audit` (cold audit of a spec before
-   it is locked).
+   (re-check the project's scope), `sdd-audit` (cold audit of a spec before
+   it is locked) and `sdd-qa` (recipe for an independent check of a stage's
+   evidence at close). `sddkit skills` lists every skill.
 
 ## Inviolable rule (the gate)
 
