@@ -1,18 +1,16 @@
-# TODO — sdd-cli 4.10.3
+# TODO — sdd-cli 4.11.0
 
 ## Items
 
-- [x] A-01 — `sddkit active <on|off|sync>`
-- [x] A-02 — atualização por `post-edit`, `context` e `session sync`
-- [x] A-03 — nota `active_view_recommended`
-- [x] A-04 — varreduras e contagens ignoram `_active/`
-- [x] `RELEASE-NOTES.md`, `CHANGELOG.md`, `USAGE.md`
-- [x] versão em `pyproject.toml` e `content/VERSION`
+- [ ] V-02 — parser de EDD aceita cabeçalho em português e `E-NNN` sem travessão
+- [ ] V-01 — gramática opcional `WHEN … THE SYSTEM SHALL …` no template e na skill `sdd-specify`
+- [ ] `RELEASE-NOTES.md`, `CHANGELOG.md`, `USAGE.md`
+- [ ] versão em `pyproject.toml` e `content/VERSION`
 
 ## Gate
 
-- [x] `python -m pytest -q` e `ruff check src tests` verdes
-- [x] ponta a ponta numa cópia com mais de 200 etapas
-- [x] `doctor` 4.10.2 × 4.10.3 nos projetos e `update --dry-run`
-- [x] `docs/release/NOTES.md`
-- [x] tag `v4.10.3`, fast-forward `main`, push (só com confirmação do dono)
+- [ ] `python -m pytest -q` e `ruff check src tests` verdes
+- [ ] fixture com critério em prosa e em EARS no mesmo `evals.md`
+- [ ] fixture no formato do KNN (sem travessão, cabeçalho em português) migra sem `ambiguous`
+- [ ] `docs/release/NOTES.md`
+- [ ] tag `v4.11.0`, fast-forward `main`, push (só com confirmação do dono)
