@@ -163,7 +163,7 @@ implementing".
 The author (not the auditor) writes what the audit returned into `.sdd/stages/NNN-<slug>/audit.md`
 (from `templates/audit.template.md`): one `## Round N` section per round, with the date, the mode
 (`full`, `delta` or `self-audit`), the verdict, the counts and one table row per finding
-(`id`, severity, lens, location, state, pointer). When the verdict is `READY TO LOCK` and the spec is
+(`id`, severity, lens, location, state, pointer). The lens cell is the **number and the name** (`3 Ambiguity and unmade decisions`; a project lens from `audit-lenses.md` goes by its name), so the reader does not have to look the number up; a bare number from an older `audit.md` stays valid. When the verdict is `READY TO LOCK` and the spec is
 locked, add to the spec's header:
 
 ```text
@@ -180,7 +180,7 @@ stage `report.md`.
 ## Report format
 
 1. **Verdict** on the first line, with the stage id and slug and the counts of BLOCKER / MAJOR / MINOR.
-2. **Findings**, most severe first: id (`F-01`…), severity, lens, location with line numbers, what is
+2. **Findings**, most severe first: id (`F-01`…), severity, lens (number and name), location with line numbers, what is
    missing or wrong, the concrete failure scenario, and the smallest fix.
 3. **Verification ledger:** claim, evidence (`path:line`) or the name of the verifier, status.
 4. **Traceability gaps** (lens 1) and **premises** (lens 14) with how to test each.
@@ -203,6 +203,10 @@ A file the project owns (the kit never creates or edits it). Two optional sectio
 ## Triggers
 - `src/server/auth/**`
 - `supabase/migrations/**`
+
+## Verifiers
+- Production deploy and DNS: the owner, by hand, after the merge.
+- Published performance figure: the person who ran the measurement, with the command and date.
 ```
 
 "Extra lenses" are added to the list above for this project. Every backticked glob under
@@ -211,6 +215,12 @@ marked `light` whose `Touches` paths match one (`light_hits_audit_trigger`). Des
 change that are not paths (a decision other stages will inherit, a premise about an external system
 not yet measured, a data migration) as plain bullets in the same section: the auditor reads them,
 the doctor ignores them.
+
+"Verifiers" (optional) records who checks what the auditor cannot reach from the repository: a
+deploy, a measurement published elsewhere, DNS, an external dashboard. When a claim of the spec
+falls in one of those kinds, the ledger names that verifier instead of leaving it as
+"unverifiable here"; the auditor still does not verify it, and the stage stays handed off to that
+person. These entries are not lenses and are not triggers: the doctor does not read the section.
 
 ## After the audit
 

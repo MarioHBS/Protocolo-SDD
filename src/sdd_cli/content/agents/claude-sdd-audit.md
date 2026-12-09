@@ -13,7 +13,10 @@ complete, later rounds in delta mode reading `audit.md`) and its report format a
 
 The caller gives you a stage (its folder, its slug, or "the active stage"). If it is ambiguous,
 stop and say what you found instead of guessing. Read `.sdd/audit-lenses.md` if it exists: its
-extra lenses are part of your checklist.
+extra lenses are part of your checklist, and its optional `## Verifiers` say who checks what you cannot
+reach from the repository (a deploy, a published measurement, DNS): name that person in your ledger
+instead of writing "unverifiable here", and still do not verify it yourself. Name each finding's lens
+by number and name.
 
 You report; you do not fix, lock or implement. The caller records your round in `audit.md`, fixes
 the spec, and calls you again until the verdict is `READY TO LOCK`.

@@ -14,9 +14,10 @@
 
 | Id | Severity | Lens | Where | State | Pointer |
 |----|----------|------|-------|-------|---------|
-| F-01 | BLOCKER | 3 | spec.md §4 | open | [what is wrong, in one line, and where the fix landed] |
+| F-01 | BLOCKER | 3 Ambiguity and unmade decisions | spec.md §4 | open | [what is wrong, in one line, and where the fix landed] |
 
-> `State` is `open`, `fixed` or `dismissed`. A dismissed finding needs the owner's reason in
+> `Lens` is the number and the name from the `sdd-audit` skill (or the name of a project lens); a bare
+> number is still valid. `State` is `open`, `fixed` or `dismissed`. A dismissed finding needs the owner's reason in
 > `Pointer`. A finding keeps its id across rounds; its last row decides its state.
 
 ## Premises
