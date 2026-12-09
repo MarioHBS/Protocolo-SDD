@@ -2,7 +2,7 @@
 
 Feito em 2026-12-09 na branch `4.12.0` (de `main` = 4.11.0). Dois estágios reunidos a pedido do dono: o nível
 de documentação (L-01 a L-03) e o `sdd-qa` com o agente de auditoria (Q-01 a Q-05). 971 testes (882 antes, 89
-novos), `ruff` limpo, Python 3.12, Windows 11. **Não publicada:** sem tag, sem merge em `main`, sem push.
+novos), `ruff` limpo, Python 3.12, Windows 11. **Publicada** em 2026-12-09 (tag `v4.12.0`, `main` por fast-forward, push de branch, tag e `main`) com a confirmação do dono.
 
 ## Verificação
 

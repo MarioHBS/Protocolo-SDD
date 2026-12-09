@@ -19,4 +19,4 @@
 - [x] `update --dry-run` and `migrate --dry-run` on a copy of a real project
 - [x] `doctor` 4.11.0 × 4.12.0 on the real projects (carried over from 4.11.0)
 - [x] `docs/release/NOTES.md`
-- [ ] tag `v4.12.0`, fast-forward `main`, push (only with the owner's confirmation)
+- [x] tag `v4.12.0`, fast-forward `main`, push (only with the owner's confirmation)
