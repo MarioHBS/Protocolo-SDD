@@ -5,6 +5,15 @@ kit and the bundled one; `sddkit update --notes` prints them again without chang
 A line starting with `Manual action:` is something the project has to do by hand, because the
 kit never edits the constitution or any other file you own.
 
+## 4.12.0
+
+- `Documentation` in the constitution Settings is now a level: `off`, `minimal`, `medium` or `comprehensive`. A project that has `on` keeps working: `doctor` reads the depth from `.sdd/documentation.json` and, with no plan, treats it as `minimal` and notes that the level is not confirmed. Manual action: write the level you want in that Settings line (or run `sddkit document`); the kit never edits the constitution on its own.
+- `sddkit init --docs LEVEL` and an interactive question choose the level; `sddkit document` records it.
+- At `medium` and `comprehensive` the documentation plan can include a decisions document that mirrors `.sdd/decisions/`: `sddkit document --refresh` generates it and never overwrites a file you wrote in. A plan you already have is not changed.
+- New skill `sdd-qa`: a recipe for an independent verification persona (it runs tests and never edits code), or for doing the same check inline. `sdd-close` points to it.
+- `audit.md` `Lens` cell may be the lens number and name (a bare number stays valid); `audit-lenses.md` may list `## Verifiers`.
+- The audit agent the kit installs now says `model: opus`; `sddkit init` asks whether to use `inherit` instead. `sddkit update` does not add a `model:` line to an agent that has none, and keeps the one you chose; `doctor` notes an agent with no `model:` line (`audit_agent_model`). A new agent added by `update` gets `opus`.
+
 ## 4.11.0
 
 - A criterion in `evals.md` may optionally read `WHEN <condition> THE SYSTEM SHALL <behavior>` (EARS, always in English), inside the same line. Nothing changes for criteria already written, and prose stays valid. The evals template and `sdd-specify` show both forms.

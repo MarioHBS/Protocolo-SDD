@@ -1,5 +1,46 @@
 # Changelog — sdd-cli
 
+## [4.12.0] — Unreleased
+
+The documentation has a level, a verification persona has a recipe, and the audit agent has a model.
+
+### Added
+
+- L-01: `Documentation` in the constitution Settings is a level — `off`, `minimal`, `medium` or
+  `comprehensive` (`complete` is read as `comprehensive`) — and the manifest records it in
+  `documentation_level`, keeping `features.documentation` boolean. `sddkit document` writes the chosen depth
+  there. A legacy `on` reads the depth from `documentation.json`, else `minimal`, and `doctor` notes
+  `documentation_level_unconfirmed`; `documentation_level_mismatch` and `fix --features` keep the two places
+  in step, and `feature_mismatch` no longer fires for a level.
+- L-02: `sddkit init --docs [LEVEL]` (a bare `--docs` is `minimal`); an interactive run asks the level, with
+  the cost of each and a recommendation from the project's own signals. The discovery contract gains an
+  optional `documentation_level` outside `features` (still `sdd-discovery/v1`); a contradiction with
+  `features.documentation` fails naming both fields, and only the boolean `true` imports as `on`, level to
+  confirm. `sdd-discover` explains the cost per level.
+- L-03: at `medium` and `comprehensive` the plan has a decisions document that mirrors `.sdd/decisions/`
+  (`DOC-009` when numbered). It is generated, with a marker holding the hash of what was generated;
+  `sddkit document --refresh` regenerates it without an interview and refuses a file written in by hand or one
+  with no marker. `doctor`: `docs_mirror_stale`, `docs_mirror_edited` and, at `comprehensive`,
+  `decision_without_adr`.
+- Q-01, Q-02, Q-03: the `sdd-qa` skill, a recipe for an independent verification persona: role, inputs, tool
+  permission (no write to source), output (`confirmed`, `refuted`, `not verifiable`), reuse-or-build and an
+  inline fallback; specialise by tool (checking the provider's native equivalent first); which mechanism
+  (script, hook, skill, agent) and what delegating costs. `sdd-close` step 1 points to it. The kit ships no
+  agent file for it.
+- Q-04: the `Lens` cell of `audit.md` is the number and the name (a bare number stays valid), and
+  `audit-lenses.md` may have a `## Verifiers` section for what the auditor cannot reach; the skill and the
+  agent read it, the doctor does not.
+- Q-05: the `sdd-audit` agent ships with `model: opus`. `sddkit init` asks whether to keep it or write
+  `inherit` (`--audit-model`; without a terminal, `opus`). `doctor` note `audit_agent_model` when an installed
+  agent has no `model:` line.
+
+### Changed
+
+- The manifest hash of a managed file leaves out the front matter's `model:` line, so choosing the model is
+  never an edit (`managed_file_edited`); `sddkit update` keeps the model a project chose and never adds the
+  line to an agent that has none.
+- A bare `--docs` writes `Documentation: minimal` instead of `on`.
+
 ## [4.11.0] — 2026-12-09
 
 The EDD parser reads real-project formats, and a criterion may follow a fixed grammar.
