@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from . import (
+    _acceptance,
     _active,
     _adr,
     _adr_checks,
@@ -1370,7 +1371,7 @@ def _doctor_payload(root: Path) -> dict:
             else:
                 spec_text = (stage / "spec.md").read_text(encoding="utf-8", errors="replace")
                 section, _criteria = _acceptance_section(spec_text)
-                if section and not re.search(r"(?im)^\s*See\s+`?evals\.md`?\.?\s*$", section.group(1)):
+                if section and not _acceptance.points_to_evals(section):
                     findings.append({"severity": "warn", "code": "edd_spec_not_pointer", "stage": stage.name})
                 todo = stage / "todo.md"
                 if todo.is_file() and "evals.md" not in todo.read_text(encoding="utf-8", errors="replace"):
@@ -2476,8 +2477,7 @@ def cmd_scaffold(args) -> None:
     if not spec.is_file() or not re.search(r"(?im)^[-*]?\s*\*\*Status:\*\*\s*locked\b", spec.read_text(encoding="utf-8", errors="replace")):
         die("scaffold requires a locked spec.md")
     text = spec.read_text(encoding="utf-8")
-    section = re.search(r"(?ms)^## 5\. Acceptance criteria\s*$(.*?)(?=^## 6\.|\Z)", text)
-    criteria = re.findall(r"(?m)^[-*]\s+\[\s\]\s+(.+)$", section.group(1) if section else "")
+    criteria = _acceptance.spec_criteria(_acceptance.acceptance_section(text))
     targets = [stage / "todo.md"]
     features = (manifest.load(root) or {}).get("features", {})
     if features.get("edd"):
@@ -3227,11 +3227,8 @@ file (`.sdd/.migration-todo.md`). It is a one-shot migration artifact.
 
 
 def _acceptance_section(text: str) -> tuple[re.Match[str] | None, list[str]]:
-    section = re.search(r"(?ms)^## 5\. Acceptance criteria\s*$(.*?)(?=^## 6\.|\Z)", text)
-    if not section:
-        return None, []
-    criteria = re.findall(r"(?m)^[-*]\s+\[\s*\]\s+(.+?)\s*$", section.group(1))
-    return section, criteria
+    section = _acceptance.acceptance_section(text)
+    return section, _acceptance.spec_criteria(section)
 
 
 def _edd_migration_plan(root: Path) -> tuple[list[dict], list[str]]:
@@ -3247,10 +3244,10 @@ def _edd_migration_plan(root: Path) -> tuple[list[dict], list[str]]:
         if section is None:
             ambiguities.append(f"{stage.name}: spec.md has no §5 Acceptance criteria")
             continue
-        if re.search(r"(?im)^\s*See\s+`?evals\.md`?\.?\s*$", section.group(1)) and evals.is_file():
+        if _acceptance.points_to_evals(section) and evals.is_file():
             continue  # completed migration is idempotent
         existing = evals.read_text(encoding="utf-8", errors="replace") if evals.is_file() else ""
-        eval_criteria = re.findall(r"(?m)^[-*]\s+\[[ x!\-]\]\s+E-\d{3}\s+[—-]\s+(.+?)(?:\s+[—-]\s+(?:type|phase|evidence):.*)?$", existing)
+        eval_criteria = _acceptance.eval_criteria(existing)
         if existing and criteria and eval_criteria and criteria != eval_criteria:
             ambiguities.append(f"{stage.name}: spec criteria and existing evals.md disagree")
             continue
@@ -3299,7 +3296,8 @@ def cmd_migrate_edd(args) -> None:
     for plan in plans:
         plan["evals"].write_text(plan["eval_text"], encoding="utf-8", newline="\n")
         old = plan["section"].group(0)
-        replacement = "## 5. Acceptance criteria\n\nSee `evals.md`.\n\n"
+        # Keep the spec's own heading, in whatever language it was written.
+        replacement = old.split("\n", 1)[0].rstrip() + "\n\nSee `evals.md`.\n\n"
         plan["spec"].write_text(plan["spec"].read_text(encoding="utf-8").replace(old, replacement),
                                  encoding="utf-8", newline="\n")
         todo = plan["stage"] / "todo.md"
