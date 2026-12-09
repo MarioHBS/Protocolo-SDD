@@ -936,7 +936,9 @@ def cmd_skills(args) -> None:
             marker = green(">") if here else " "
             print(f" {marker} {item['name']:<14} {dim(tag)} {item['summary']}{note}")
     if state:
-        print(dim(f"\n  > = the skill for the current state ({state})."))
+        marked = any(x["state"] == state for x in skills)
+        print(dim(f"\n  > = the skill for the current state ({state})." if marked
+                  else f"\n  Current state: {state} (no phase skill runs in it)."))
     print(dim("\nEach skill is a file: .sdd/skills/<name>/SKILL.md. Your agent loads it by itself from the state; "
               "read one to see its steps.\n`sddkit manual` explains the workflow; `sddkit update --notes` says what changed in the kit."))
 

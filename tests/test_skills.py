@@ -75,13 +75,14 @@ def test_in_a_project_it_reads_the_projects_copy_and_marks_the_current_state(tmp
     state = data["state"]
     assert state == "INITIALIZING"
     text = _run(root, capsys)
-    assert "this project's .sdd/skills/" in text and "the skill for the current state (INITIALIZING)" in text
+    assert "this project's .sdd/skills/" in text and "Current state: INITIALIZING (no phase skill runs in it)" in text
 
 
 def test_the_marker_sits_on_the_skill_of_the_current_state(tmp_path, capsys):
     root = _init(tmp_path)
     marked = [line for line in _run(root, capsys).splitlines() if line.lstrip().startswith("> sdd-")]
     assert len(marked) == 1 and "sdd-init" in marked[0]
+    assert "the skill for the current state (INITIALIZING)" in _run(root, capsys)
 
 
 def test_a_feature_switched_off_is_flagged(tmp_path, capsys):
@@ -160,3 +161,13 @@ def test_the_kit_readme_says_where_the_kits_history_is():
 
 def test_no_provider_needed_for_the_listing():
     assert providers.PROVIDERS  # the command reads the skills folder, never a provider
+
+
+def test_a_state_without_a_phase_skill_says_so_instead_of_pointing_at_nothing(tmp_path, capsys):
+    root = _init(tmp_path)
+    constitution = root / ".sdd" / "constitution.md"
+    constitution.write_text(constitution.read_text(encoding="utf-8").replace("**State:** INITIALIZING", "**State:** COMPLETE"),
+                            encoding="utf-8")
+    out = _run(root, capsys)
+    assert "Current state: COMPLETE (no phase skill runs in it)" in out
+    assert not [line for line in out.splitlines() if line.lstrip().startswith("> sdd-")]
