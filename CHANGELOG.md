@@ -1,5 +1,24 @@
 # Changelog — sdd-cli
 
+## [4.12.1] — 2026-12-09
+
+Each skill is explained where people read, and the kit's history has a way in. No change to how the kit works.
+
+### Added
+
+- I-01: `sddkit skills [PATH] [--json]` lists the kit's skills in two groups (the phases of the state machine in
+  order, then the cross-cutting ones), a one-line summary each, marks the skill of the project's current state
+  and flags `sdd-document` and `sdd-track` when their feature is off. Read-only; it reads the project's
+  `.sdd/skills/` (or the installed kit's outside a project), so a skill you added is listed too.
+
+### Changed
+
+- I-02: the 12 skills are in a table in `README.md`, `README.pt-BR.md` and the manual; the manual's cross-cutting
+  line, which lacked `sdd-discover` and `sdd-audit`, is now a table.
+- I-03: the provider shims name `sdd-qa` and `sddkit skills` in their list of cross-cutting utilities.
+- I-04: the READMEs, the manual and `.sdd/README.md` say that `sddkit update --notes` (and `CHANGELOG.md` in the
+  repository) is the kit's history, and that `.sdd/CHANGELOG.md` is the project's own.
+
 ## [4.12.0] — 2026-12-09
 
 The documentation has a level, a verification persona has a recipe, and the audit agent has a model.

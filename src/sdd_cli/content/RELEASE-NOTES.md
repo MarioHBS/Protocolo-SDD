@@ -5,6 +5,12 @@ kit and the bundled one; `sddkit update --notes` prints them again without chang
 A line starting with `Manual action:` is something the project has to do by hand, because the
 kit never edits the constitution or any other file you own.
 
+## 4.12.1
+
+- New: `sddkit skills` lists the kit's skills with a one-line summary of each, marks the one for the project's current state and flags the ones whose feature is off. Read-only.
+- The provider shims now mention `sdd-qa` and `sddkit skills`; `sddkit update` refreshes them (an edited shim is kept, as always).
+- `sddkit update --notes` is the way to read what changed in the kit; `.sdd/CHANGELOG.md` is your project's own history, not the kit's.
+
 ## 4.12.0
 
 - `Documentation` in the constitution Settings is now a level: `off`, `minimal`, `medium` or `comprehensive`. A project that has `on` keeps working: `doctor` reads the depth from `.sdd/documentation.json` and, with no plan, treats it as `minimal` and notes that the level is not confirmed. Manual action: write the level you want in that Settings line (or run `sddkit document`); the kit never edits the constitution on its own.
