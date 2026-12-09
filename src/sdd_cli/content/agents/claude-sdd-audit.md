@@ -2,6 +2,9 @@
 name: sdd-audit
 description: "Use this agent to audit a stage's spec.md and todo.md cold, before the spec goes from `Status: draft` to `Status: locked` (step 6 of the sdd-specify skill), whenever the stage's weight is `full` or a project trigger applies. Invoke it every time such a stage needs locking, including after an amendment and after each round of fixes, and on the user's words 'lock the stage', 'travar a etapa', 'travar a spec'. It is read-only: it never edits the spec, never locks it and never touches the constitution. Do not use it to implement a stage or to review code."
 tools: Read, Glob, Grep, Bash
+# The model is the project owner's choice: `opus` (the kit's default: a measured study found a smaller model
+# missing real blockers) or `inherit` (whatever model the session runs on). `sddkit update` never changes it.
+model: opus
 ---
 
 # SDD audit — cold read of a stage before it is locked

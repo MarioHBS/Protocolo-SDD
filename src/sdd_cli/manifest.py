@@ -18,6 +18,8 @@ import json
 from datetime import date
 from pathlib import Path
 
+from . import _agent_model
+
 MANIFEST_NAME = ".sdd-manifest.json"
 
 
@@ -28,8 +30,11 @@ def hash_file(path: Path) -> str:
     drifts from the disk on the next checkout. Hashing the LF form makes the recorded value the
     same whatever the checkout does; manifests written before keep working through
     ``matches_recorded``, which still accepts the raw and CRLF forms.
+
+    The front matter's ``model:`` line is left out (Q-05): the model an agent runs on is the owner's choice,
+    so choosing it must never make a managed file look edited.
     """
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:16]
+    return hashlib.sha256(_agent_model.strip_model(path.read_bytes().replace(b"\r\n", b"\n"))).hexdigest()[:16]
 
 
 def hash_raw(path: Path) -> str:
@@ -45,7 +50,9 @@ def hash_variants(path: Path) -> set[str]:
     """
     data = path.read_bytes()
     lf = data.replace(b"\r\n", b"\n")
-    return {hashlib.sha256(x).hexdigest()[:16] for x in (data, lf, lf.replace(b"\n", b"\r\n"))}
+    neutral = _agent_model.strip_model(lf)  # without the owner's `model:` choice (Q-05)
+    return {hashlib.sha256(x).hexdigest()[:16]
+            for x in (data, lf, lf.replace(b"\n", b"\r\n"), neutral, neutral.replace(b"\n", b"\r\n"))}
 
 
 def matches_recorded(path: Path, recorded: str) -> bool:

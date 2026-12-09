@@ -22,6 +22,7 @@ from . import (
     _adr,
     _adr_checks,
     _adr_init,
+    _agent_model,
     _dashboard,
     _decisions,
     _deps,
@@ -422,9 +423,11 @@ def _install_shim(root: Path, prov: providers.Provider,
     return f"  {green('ok')}    {prov.shim_path} {dim('-> ' + prov.invoke)}"
 
 
-def _install_agent(root: Path, prov: providers.Provider, recorded: dict) -> str:
+def _install_agent(root: Path, prov: providers.Provider, recorded: dict, model: str | None = None) -> str:
     """Install the provider's read-only subagent, if it has one. Never overwrites a file that exists:
-    an agent of the owner's own, even one with the same name, stays untouched and unmanaged."""
+    an agent of the owner's own, even one with the same name, stays untouched and unmanaged.
+
+    ``model`` (Q-05) is the owner's choice for the agent's `model:` line; without one the kit's default stays."""
     if not prov.agent_path:
         return ""
     src = CONTENT_DIR / "agents" / prov.agent_source
@@ -433,8 +436,44 @@ def _install_agent(root: Path, prov: providers.Provider, recorded: dict) -> str:
         return f"  {yellow('skip')}  {prov.agent_path} {dim('(already exists, kept as it is)')}"
     dst.parent.mkdir(parents=True, exist_ok=True)
     _install_file(src, dst)
+    if model:
+        dst.write_text(_agent_model.set_model(dst.read_text(encoding="utf-8"), model), encoding="utf-8", newline="\n")
     recorded[prov.agent_path] = manifest.hash_file(dst)
-    return f"  {green('ok')}    {prov.agent_path} {dim('(read-only audit subagent)')}"
+    shown = _agent_model.get_model(dst.read_text(encoding="utf-8"))
+    return (f"  {green('ok')}    {prov.agent_path} "
+            f"{dim('(read-only audit subagent' + (f', model: {shown}' if shown else '') + ')')}")
+
+
+_AUDIT_MODEL_CHOICES = {
+    "1": ("opus", "recommended: the audit decides whether a spec may be locked, and a measured study found a "
+                  "smaller model missing real blockers"),
+    "2": ("inherit", "use whatever model the session runs on (you control the cost, the audit may be weaker)"),
+}
+
+
+def _audit_model_arg(value: str) -> str:
+    if value not in _agent_model.MODELS:
+        raise argparse.ArgumentTypeError(f"invalid audit model {value!r} (choose opus or inherit)")
+    return value
+
+
+def _choose_audit_model(args, root: Path, chosen: list, interactive: bool) -> str | None:
+    """Q-05: the model of the audit agent. `--audit-model` wins; an interactive run asks (only when an agent
+    would be installed, and not when the project already has one); anything else takes the kit's default."""
+    new_agents = [p for p in chosen if p.agent_path and not (root / p.agent_path).exists()]
+    if not new_agents:
+        return None
+    flagged = getattr(args, "audit_model", None)
+    if flagged:
+        return flagged
+    if not interactive:
+        return _agent_model.DEFAULT
+    print(bold("\nModel of the audit agent") + dim("  (change later in its front matter; update keeps your choice)"))
+    for key, (name, why) in _AUDIT_MODEL_CHOICES.items():
+        print(f"  {key}) {name:<8} {dim(why)}")
+    raw = input("Choose [1]: ").strip().lower()
+    by_name = {name: name for name, _ in _AUDIT_MODEL_CHOICES.values()}
+    return _AUDIT_MODEL_CHOICES.get(raw, (by_name.get(raw, _agent_model.DEFAULT), ""))[0]
 
 
 def _detect_providers(root: Path) -> list[str]:
@@ -790,11 +829,12 @@ def cmd_init(args) -> None:
         _install_file(CONTENT_DIR / "gitattributes.txt", ga)
         print(f"  {green('ok')}    .gitattributes {dim('(enforces LF)')}")
 
+    audit_model = _choose_audit_model(args, root, chosen, interactive)
     print(bold("\nProvider shims"))
     for p in chosen:
         print(_install_shim(root, p, recorded, args.force))
         if p.agent_path:
-            print(_install_agent(root, p, recorded))
+            print(_install_agent(root, p, recorded, audit_model))
 
     initial_manifest = manifest.build(KIT_VERSION, language, [p.key for p in chosen], features, recorded)
     initial_manifest["dashboard_renderer"] = _normalize_dashboard_renderer(
@@ -1394,6 +1434,8 @@ def _doctor_payload(root: Path) -> dict:
     if edited:
         findings.append({"severity": "warn", "code": "managed_file_edited", "count": len(edited),
                          "path": edited[0], "actionable": True})
+    for agent_path in _audit_agents_without_model(root, manifest_data):
+        findings.append({"severity": "note", "code": "audit_agent_model", "path": agent_path, "actionable": True})
     for anchor in _missing_readme_anchors(root):
         findings.append({"severity": "warn", "code": "readme_anchor_missing", "anchor": anchor,
                          "actionable": True})
@@ -1697,6 +1739,21 @@ def _repair_effect(item: dict) -> str:
     if item["kind"] == "slim_template_comments":
         return f" ({item['comments']} comment(s), -{item['bytes']} B)"
     return ""
+
+
+def _audit_agents_without_model(root: Path, data: dict | None) -> list[str]:
+    """Q-05: the kit's agents the project has, managed, with no `model:` line, so the audit that decides a spec
+    lock runs on whatever model the session uses. Read-only: a project that wrote `opus` or `inherit` hears nothing."""
+    found = []
+    managed = (data or {}).get("managed_files", {})
+    for key in (data or {}).get("providers", []):
+        prov = providers.get(key)
+        if not prov or not prov.agent_path or prov.agent_path not in managed:
+            continue
+        path = root / prov.agent_path
+        if path.is_file() and _agent_model.get_model(path.read_text(encoding="utf-8", errors="replace")) is None:
+            found.append(prov.agent_path)
+    return found
 
 
 def _manifest_eol_drift(root: Path, data: dict | None) -> list[str]:
@@ -3918,6 +3975,9 @@ def cmd_update(args) -> None:
         else:
             verb = "would update" if args.dry_run else "updated"
         print(f"  {green(verb)}   {rel} {dim(label)}")
+        if rel in agent_new:
+            print(dim(f"     model: {_agent_model.DEFAULT} (the kit's default); write `model: inherit` in its front "
+                      "matter to use the session's model"))
     for rel in changed:
         print(f"  {green('would update' if args.dry_run else 'updated')}   {rel}")
     for rel in restored:
@@ -3953,8 +4013,14 @@ def cmd_update(args) -> None:
         cur.parent.mkdir(parents=True, exist_ok=True)
         _install_file(new_src, cur)
     for rel, src in shim_changed:
-        (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        _install_file(src, root / rel)
+        target = root / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        prior = target.read_text(encoding="utf-8") if rel in agent_paths and target.is_file() else None
+        _install_file(src, target)
+        if rel in agent_paths and prior is not None:
+            # Q-05: the model is the project's choice. Kept when it has one; never added when it has none.
+            target.write_text(_agent_model.carry(prior, target.read_text(encoding="utf-8")),
+                              encoding="utf-8", newline="\n")
 
     managed_files.update(recorded)
     m["managed_files"] = managed_files
@@ -4172,6 +4238,9 @@ def build_parser() -> argparse.ArgumentParser:
     i.add_argument("--tracks", action="store_true",
                    help="enable parallel tracks (sdd-track)")
     i.add_argument("--edd", action="store_true", help="enable Eval Driven Development")
+    i.add_argument("--audit-model", choices=_agent_model.MODELS, metavar="MODEL",
+                   help="model of the audit agent (opus, the default, or inherit = the session's model); "
+                        "an interactive run asks")
     i.add_argument("--discovery", metavar="FILE.json",
                    help="import a validated sdd-discovery/v1 contract; confirmation is required unless --yes")
     i.add_argument("--dashboard-ui", choices=("static", "interactive", "rich", "textual"), default="static",

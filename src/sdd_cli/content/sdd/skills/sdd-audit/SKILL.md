@@ -222,6 +222,17 @@ falls in one of those kinds, the ledger names that verifier instead of leaving i
 "unverifiable here"; the auditor still does not verify it, and the stage stays handed off to that
 person. These entries are not lenses and are not triggers: the doctor does not read the section.
 
+## The model that audits
+
+The audit decides whether a spec may be locked, so the model it runs on is the **project owner's**
+choice, not the auditor's. The agent installed by the kit carries `model: opus` in its front matter
+(`.claude/agents/sdd-audit.md`): a measured study found a smaller model missing real blockers, so
+the stronger model is the default. `sddkit init` asks whether to keep it or write `model: inherit`
+(whatever model the session runs on, so the cost is the session's). To change it later, edit that one
+line: `sddkit update` and `sddkit doctor` treat it as your choice, never as an edit, and an agent
+without the line gets a `audit_agent_model` note, nothing more. If the project's model does not exist on
+your plan, use `inherit`.
+
 ## After the audit
 
 The author fixes the spec and todo, records the round in `audit.md`, and asks for another round

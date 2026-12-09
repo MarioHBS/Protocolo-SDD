@@ -52,6 +52,9 @@ _TEXT: dict[str, tuple[str, str]] = {
                           "sddkit document --refresh"),
     "docs_mirror_edited": ("the decisions document {path} is a mirror of .sdd/decisions/ but {state}",
                            "move your text elsewhere and delete the file, then sddkit document --refresh"),
+    "audit_agent_model": ("the audit agent {path} has no `model:` line, so the audit that decides a spec lock runs on "
+                          "whatever model the session uses",
+                          "add `model: opus` (recommended) or `model: inherit` to its front matter; update keeps it"),
     "documentation_level_unconfirmed": ("Documentation is on without a level (read as {level}); the owner has not chosen one",
                                         "sddkit document, or write the level (minimal, medium or comprehensive) in the Documentation Settings line"),
     "documentation_level_mismatch": ("documentation level: constitution says {constitution}, manifest says {manifest}",
