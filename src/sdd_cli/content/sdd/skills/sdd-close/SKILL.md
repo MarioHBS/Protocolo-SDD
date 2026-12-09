@@ -26,6 +26,12 @@ Write all artifacts in the language set in
    evaluation that failed stays `[!]` and points to `report.md` §7 — it is
    resolved by being documented, never by being ticked `[x]`.
 
+   For a `full` stage, an **independent check** of this walk is worth its cost when the
+   evidence is hard to eyeball (many criteria, logs, deploys): the `sdd-qa` skill is the
+   recipe for a verifier that reads and runs tests but never edits code, or for doing the
+   same check inline. Its answers (`confirmed`, `refuted`, `not verifiable`) feed the
+   same records; a `refuted` criterion sends the stage back to `IMPLEMENTING`.
+
    For a **`light`** stage (the `Weight` column of §5), the same walk applies
    with less paper: its `evals.md` may hold only one or two criteria, and the
    evidence of each `E-NNN` may live in `report.md` alone, with no separate

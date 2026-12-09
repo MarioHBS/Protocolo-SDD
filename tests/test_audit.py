@@ -118,7 +118,7 @@ def test_the_kit_bundles_the_audit_skill_the_template_and_the_agent():
 
 def test_the_audit_skill_is_cross_cutting_and_listed_where_the_agent_looks():
     readme = (_SDD / "README.md").read_text(encoding="utf-8")
-    assert "`sdd-audit`" in readme and "Five skills are **cross-cutting utilities**" in readme
+    assert "`sdd-audit`" in readme and "Six skills are **cross-cutting utilities**" in readme
     for shim in sorted((CONTENT_DIR / "shims").iterdir()):
         assert "sdd-audit" in shim.read_text(encoding="utf-8"), shim.name
 

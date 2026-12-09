@@ -126,7 +126,7 @@ INITIALIZING -> DECIDING -> ROADMAP -> +- SPECIFYING -> IMPLEMENTING -> CLOSING 
      IMPLEMENTING -- (structural decision mid-flight) --> DECIDING -> IMPLEMENTING
 ```
 
-Five skills are **cross-cutting utilities**, not phases, and may be invoked in
+Six skills are **cross-cutting utilities**, not phases, and may be invoked in
 any state:
 
 - `sdd-reconcile` — realign the indexes with disk.
@@ -140,6 +140,9 @@ any state:
 - `sdd-audit` — the cold audit of a spec before it is locked (step 6 of `sdd-specify`):
   required for a `full` stage, recorded in `audit.md` and in a `Locked-by-audit:` line of
   the spec, read-only, with a subagent when the host has one. A `light` stage skips it.
+- `sdd-qa` — a recipe for an independent verification persona (read and run tests,
+  never edit code) that checks the evidence of a stage at close; the kit ships no agent
+  file for it, you build it in your provider's terms or check inline (step 1 of `sdd-close`).
 - `sdd-track` — open, govern and merge **parallel tracks**: two or more
   stages worked at the same time by separate agent sessions, without git
   worktrees. See "Parallel tracks" below.

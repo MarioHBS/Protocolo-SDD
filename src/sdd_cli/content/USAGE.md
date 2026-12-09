@@ -580,6 +580,7 @@ INITIALIZING -> DECIDING -> ROADMAP -> +- SPECIFYING -> IMPLEMENTING -> CLOSING 
 
 Cross-cutting, any time: `sdd-reconcile` (realign indexes with disk),
 `sdd-document` (plan and produce docs — only when that feature is on),
+`sdd-qa` (a recipe for an independent verification persona; step 1 of `sdd-close` points to it),
 `sdd-track` (parallel tracks — only when that feature is on).
 
 **The gate:** no production code while the state is `INITIALIZING` or
