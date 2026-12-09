@@ -2,7 +2,7 @@
 
 Feito em 2026-12-09 na branch `4.12.1` (de `main` = 4.12.0). Só documentação, uma frase nos shims e um comando
 de leitura (`sddkit skills`). 999 testes (971 antes, 28 novos), `ruff` limpo, Python 3.12, Windows 11.
-**Não publicada:** sem tag, sem merge em `main`, sem push.
+**Publicada** em 2026-12-09 (tag `v4.12.1`, `main` por fast-forward, push de branch, tag e `main`, e instalada nesta máquina) com a confirmação do dono.
 
 ## Verificação
 

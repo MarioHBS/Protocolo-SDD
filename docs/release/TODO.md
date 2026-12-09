@@ -14,4 +14,4 @@
 - [x] `python -m pytest -q` and `ruff check src tests` green
 - [x] `update --dry-run` and `skills` on copies of the real projects
 - [x] `docs/release/NOTES.md`
-- [ ] tag `v4.12.1`, fast-forward `main`, push (only with the owner's confirmation)
+- [x] tag `v4.12.1`, fast-forward `main`, push (only with the owner's confirmation)
