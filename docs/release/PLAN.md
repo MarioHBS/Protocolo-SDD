@@ -1,72 +1,26 @@
-# Estágio 10 — 4.11.0: gramática fixa opcional para critérios de `evals.md` (EARS)
+# Plan — sdd-cli 4.12.0
 
-**Tema:** um critério de aceitação pode, opcionalmente, seguir uma gramática fixa — inspirada na
-notação EARS do Kiro — dentro da mesma linha que já existe hoje, tornando o critério mais fácil
-de checar mecanicamente, sem obrigar nenhum projeto já escrito em prosa livre a migrar.
-**Pré-requisito:** nenhum técnico. Reaproveita e corrige o parser de EDD já existente
-(`_edd_migration_plan`/`_acceptance_section`, `cli.py`), que esta mesma avaliação (2026-10-01)
-achou frágil num projeto real.
-**Gate de saída:** suíte e ruff verdes; fixture com critério em prosa livre e um em EARS, ambos
-válidos para o parser de EDD; fixture reproduzindo o formato exato do projeto real (sem travessão,
-cabeçalho em português) migrando sem "ambiguous".
+**Theme:** two stages released together at the owner's request (2026-12-09): `sdd-qa`, a recipe for an
+on-demand verification persona (stage 11), and a documentation **level** instead of an on/off switch
+(stage 13). Base: `main` = 4.11.0.
 
-## Contexto
+**Exit gate:** `pytest` and `ruff check src tests` green; tests for each item; `sddkit update --dry-run` and
+`sddkit migrate --dry-run` on a copy of a real project change no file outside the preview.
 
-Pedido do dono (2026-10-01): incorporar uma gramática fixa junto aos critérios como eles
-funcionam hoje, mantendo compatibilidade — "não tem problema se a lógica do teste for em inglês".
-A pergunta de compatibilidade tem resposta direta: a gramática entra **dentro** do campo de texto
-que já existe na linha (`E-NNN <estado> <texto> — evidence: ...`); o ID, o estado (`[x]`/`[-]`/
-`[!]`) e o campo `evidence:` não mudam. É aditivo, não substitui o formato livre.
+## Documentation level (stage 13)
 
----
+| Item | What | Where |
+|------|------|-------|
+| L-01 | `Documentation: off \| minimal \| medium \| comprehensive` in the constitution Settings and the manifest (`complete` read as `comprehensive`); legacy `on` reads the depth from `documentation.json`, else `minimal` plus a "level not confirmed" warning; `doctor` and `_set_feature` learn the four values | `cli.py`, `constitution.md` |
+| L-02 | `sdd init` asks the level (recommendation from `recommend_depth`); `--docs LEVEL`; discovery contract gains `documentation_level` outside `features`; contradiction between the two fields fails with a message naming both | `cli.py`, `sdd-discover` |
+| L-03 | `medium` and `comprehensive` plans include a decisions document that mirrors the `.sdd/decisions/` index (generated, never hand-edited; regenerated only when it carries the generated marker); `doctor` compares the dates | `_docs_plan.py`, `sdd-document` |
 
-### V-01 — Sintaxe opcional "WHEN ... THE SYSTEM SHALL ..." dentro da linha de eval existente
+## `sdd-qa` and the audit agent (stage 11)
 
-- **Status:** planejado
-- **Origem:** pedido do dono (2026-10-01), inspirado na notação EARS do Kiro ("WHEN [condição]
-  THE SYSTEM SHALL [comportamento]"; ver pesquisa externa da mesma sessão).
-- **Evidência:** hoje uma linha de `evals.md` é `- [x] E-001 texto livre — evidence: ...`; a
-  IP-006 (absorvida na 4.1.0) corrigiu os estados, mas não a gramática do "texto livre". O
-  parser de EDD (`_edd_migration_plan`, `cli.py:2211`) já depende de uma forma mínima de
-  pontuação (`E-\d{3}\s+[—-]\s+texto`) para funcionar — ou seja, já existe uma gramática
-  implícita no código; ela só não está declarada nem ensinada ao agente que escreve o critério.
-- **Causa raiz:** a convenção de pontuação do parser nunca foi promovida a formato documentado;
-  cada projeto escreve o "texto" como narrativa solta, sem estrutura.
-- **Solução provável:** manter a linha exatamente como hoje (ID, estado, evidência); dentro do
-  campo de texto, oferecer como convenção **opcional** a forma `WHEN <condição> THE SYSTEM SHALL
-  <comportamento>`, mantida literalmente em inglês por design — mesmo tratamento que
-  `schema_version` já recebe no contrato de descoberta (`sdd-discovery/v1`): convenção fixa,
-  independente do idioma do projeto. A forma livre continua válida ao lado dela.
-  `sdd-specify`/`templates/evals.template.md` passam a mostrar os dois exemplos lado a lado.
-  Nenhum projeto existente precisa migrar.
-- **Riscos e testes:** gramática forçada demais vira ruído para um critério simples ("build
-  passa sem erro"). Mantê-la opcional, nunca exigida, resolve isso. Teste: fixture com um
-  critério em prosa livre e um em EARS no mesmo `evals.md`, ambos continuam válidos para o
-  parser de EDD.
-- **Dependências:** nenhuma.
-- **Propaga por:** `sdd update` (template, skill `sdd-specify`).
-
-### V-02 — Corrigir a fragilidade real do parser de EDD achada nesta sessão
-
-- **Status:** planejado
-- **Origem:** achado ao medir `sdd migrate --edd-source-of-truth --dry-run` num projeto real
-  (KNN) nesta sessão (2026-10-01) — achado direto da avaliação, não um `IP-NNN` já registrado no
-  projeto.
-- **Evidência:** o comando falhou com `ambiguous: existing evals.md has no parseable E-NNN
-  criteria` nas 3 etapas fechadas do projeto porque o parser (`cli.py:2215`, regex em
-  `_edd_migration_plan`) só reconhece `E-NNN <travessão> texto`, e o projeto escreve `E-NNN
-  texto`, sem travessão; a quarta etapa falhou com `spec.md has no §5 Acceptance criteria`
-  (`cli.py:2205`) porque o parser procura o cabeçalho literal em inglês `## 5. Acceptance
-  criteria`, e a spec do projeto usa `## 5. Critérios de aceitação`. A correção que o próprio
-  `doctor` recomenda (`sdd migrate --edd-source-of-truth`) não roda nesse projeto por causa
-  disso.
-- **Causa raiz:** este parser foi escrito contra um formato e um idioma únicos, sem reaproveitar
-  o reconhecimento de cabeçalho localizado que o kit já tem em outro detector (R2-02, para
-  trilhas e índice de etapas).
-- **Solução provável:** alinhar este parser ao mesmo mecanismo de reconhecimento de cabeçalho
-  localizado que o R2-02 já introduziu; aceitar travessão e hífen simples como separador entre o
-  ID e o texto.
-- **Riscos e testes:** teste de fixture com o formato exato do projeto real (sem travessão,
-  cabeçalho em português) migrando sem `ambiguous`.
-- **Dependências:** nenhuma; útil fazer antes de ou junto com V-01, mas não bloqueia.
-- **Propaga por:** só código.
+| Item | What | Where |
+|------|------|-------|
+| Q-01 | New cross-cutting skill `sdd-qa`: role, inputs, tool permission, output (`confirmed`/`refuted`/`not verifiable`), reuse-or-build, inline fallback; `sdd-close` step 1 points to it | `content/sdd/skills/sdd-qa` |
+| Q-02 | Specialise only by what needs a different tool or judgement; check the provider's native equivalent first | `sdd-qa` |
+| Q-03 | "Which mechanism" (script, hook, skill, agent) and a delegation rule (scope and search cap in the request) | `sdd-qa` |
+| Q-04 | `audit.md` `Lens` cell takes "number and name"; optional `## Verifiers` section in `sdd-audit` and its agent | template, skill, agent |
+| Q-05 | The `sdd-audit` agent ships with `model: opus`; `sdd init` asks whether to keep it or write `inherit`; `update` never adds or overwrites a `model:` line; `doctor` note `audit_agent_model`, and a diff confined to the `model:` line is not `managed_file_edited` | agent, `cli.py` |
