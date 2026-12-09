@@ -25,6 +25,7 @@ from . import (
     _dashboard,
     _decisions,
     _deps,
+    _doc_level,
     _docs_plan,
     _findings,
     _hooks,
@@ -1289,11 +1290,23 @@ def _doctor_payload(root: Path) -> dict:
                          "parallel tracks": "tracks", "eval driven development": "edd"}
         for label, key in feature_names.items():
             if label in settings and key in (manifest_data or {}).get("features", {}):
-                expected = settings[label].split()[0] in {"on", "true", "yes"}
+                token = settings[label].split()[0]
+                # L-01: `Documentation` may hold a level; any level but `off` means on.
+                expected = _doc_level.token_enabled(token) if key == "documentation" else token in {"on", "true", "yes"}
                 actual = bool(manifest_data["features"][key])
                 if expected != actual:
                     findings.append({"severity": "warn", "code": "feature_mismatch", "feature": key,
                                      "constitution": expected, "manifest": actual, "actionable": True})
+        doc_token = _doc_level.settings_token(ctext)
+        if doc_token and _doc_level.token_enabled(doc_token):
+            level, confirmed = _doc_level.effective(root, doc_token)
+            if not confirmed:
+                findings.append({"severity": "note", "code": "documentation_level_unconfirmed",
+                                 "level": level, "actionable": True})
+            recorded_level = (manifest_data or {}).get("documentation_level")
+            if recorded_level and _doc_level.normalize(recorded_level) not in (None, level):
+                findings.append({"severity": "warn", "code": "documentation_level_mismatch",
+                                 "constitution": level, "manifest": recorded_level, "actionable": True})
         # R3-07: a constitution older than the "Parallel tracks" Settings
         # field (never overwritten by `sddkit update`/`migrate`) can have real
         # track activity -- an Active tracks row, or a track folder with its
@@ -1766,6 +1779,19 @@ def cmd_fix(args) -> None:
             updated = False
             for key, label in labels.items():
                 found = re.search(rf"(?im)^([-*]\s+\*\*{re.escape(label)}:\*\*\s*)(on|off|true|false|yes|no)", text)
+                if key == "documentation":
+                    # L-01: the Settings word may be a level; the manifest keeps the boolean and records the level
+                    token = _doc_level.settings_token(text)
+                    if token and _doc_level.token_known(token):
+                        value = _doc_level.token_enabled(token)
+                        if data.setdefault("features", {}).get(key) != value:
+                            data["features"][key] = value
+                            updated = True
+                        level = _doc_level.normalize(token)
+                        if level and data.get("documentation_level") != level:
+                            data["documentation_level"] = level
+                            updated = True
+                    continue
                 if found:
                     value = found.group(2).lower() in {"on", "true", "yes"}
                     if data.setdefault("features", {}).get(key) != value:
@@ -2592,6 +2618,22 @@ def _set_feature(root: Path, key: str, label: str, on: bool) -> None:
             constitution.write_bytes(updated.encode("utf-8"))
 
 
+def _set_documentation_level(root: Path, level: str) -> None:
+    """L-01: record the documentation level in BOTH places, like `_set_feature`: the constitution Settings
+    line gets the level word and the manifest keeps `features.documentation` boolean plus `documentation_level`."""
+    data = manifest.load(root)
+    if data:
+        data.setdefault("features", {})["documentation"] = level != "off"
+        data["documentation_level"] = level
+        manifest.save(root, data)
+    constitution = root / ".sdd" / "constitution.md"
+    if constitution.is_file():
+        raw = constitution.read_bytes().decode("utf-8", errors="replace")
+        updated = _doc_level.rewrite_settings(raw, level)
+        if updated != raw:
+            constitution.write_bytes(updated.encode("utf-8"))
+
+
 def _note_documentation_set(root: Path, plan: dict) -> None:
     """Record a one-line pointer in constitution section 7 (idempotent)."""
     constitution = root / ".sdd" / "constitution.md"
@@ -2651,7 +2693,7 @@ def cmd_document(args) -> None:
         return
     _docs_plan.save(root, plan)
     _docs_plan.clear_state(root)
-    _set_feature(root, "documentation", "Documentation", True)
+    _set_documentation_level(root, plan["depth"])
     _note_documentation_set(root, plan)
     create = bool(args.create_stubs)
     if interactive and not create:

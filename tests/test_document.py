@@ -185,7 +185,7 @@ def test_answers_file_persists_plan_turns_feature_on_and_notes_section_7(tmp_pat
     stub = (tmp_path / "docs" / "architecture.md").read_text(encoding="utf-8")
     assert "**Version:** 0.1" in stub and "Planned" in stub
     text = (tmp_path / ".sdd" / "constitution.md").read_text(encoding="utf-8")
-    assert "**Documentation:** on" in text
+    assert "**Documentation:** medium" in text  # L-01: the chosen depth, not on
     assert json.loads((tmp_path / ".sdd" / ".sdd-manifest.json").read_text(encoding="utf-8"))[
         "features"]["documentation"] is True
     assert text.count("**Documentation set:**") == 1
