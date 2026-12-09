@@ -42,7 +42,7 @@ Optional dashboard dependencies (`rich`, `textual`):
 
 | Managed by the kit (replaced on `update`/`migrate`) | Yours (never overwritten) |
 |-----------------------------------------------------|----------------------------|
-| `.sdd/README.md`, `.sdd/skills/`, `.sdd/templates/`, provider shims | `.sdd/constitution.md`, `.sdd/roadmap.md`, `.sdd/stages/`, `CHANGELOG.md` |
+| `.sdd/README.md`, `.sdd/skills/`, `.sdd/templates/`, provider shims | `.sdd/constitution.md`, `.sdd/roadmap.md`, `.sdd/stages/`, `.sdd/CHANGELOG.md` (your project's history, not the kit's) |
 
 Edits to managed files are detected through the manifest and backed up before replacement.
 Skill instructions are in English (reliability across agents); your artifacts use the
@@ -55,18 +55,49 @@ language chosen at `init`.
 | Set up | `init`, `discover`, `providers`, `update`, `migrate` |
 | Diagnose | `doctor`, `fix`, `health`, `context`, `evaluate` |
 | Work | `session`, `scaffold`, `track`, `seq`, `deps`, `impact` |
-| Document | `document`, `adr`, `manual` |
+| Document | `document`, `adr`, `skills`, `manual` |
 | Observe | `dashboard` |
 
 Run `sddkit <command> --help` for details, or `sddkit manual` for everything. For a project that
 does not exist yet, the `sdd-discover` skill produces a reviewed `discovery.md` plus a
 `discovery.json` that `sddkit init PATH --discovery discovery.json` imports.
 
+## Skills
+
+The method lives in skills: one file each under `.sdd/skills/`, loaded by your agent from the
+project's state. `sddkit skills` lists them with a one-line summary, marks the one for the
+current state and shows which are off in the project (read-only).
+
+Six are the **phases** of the state machine (`INITIALIZING -> DECIDING -> ROADMAP -> SPECIFYING ->
+IMPLEMENTING -> CLOSING`, repeating per stage):
+
+| Skill | State | What it does |
+|---|---|---|
+| `sdd-init` | INITIALIZING | Starts a project: ingests your description or TODO file and bootstraps `.sdd/` |
+| `sdd-decide` | DECIDING | The gate: asks the right questions and locks the structural decisions before any code |
+| `sdd-roadmap` | ROADMAP | Splits the project into stages and fills the canonical stage index |
+| `sdd-specify` | SPECIFYING | Writes the self-contained spec and detailed todo of one stage; audits it before locking |
+| `sdd-implement` | IMPLEMENTING | Builds the stage from the spec, keeping `todo.md` honest while the work happens |
+| `sdd-close` | CLOSING | Verifies the stage against ground truth, writes the report, points to the next stage |
+
+Six are **cross-cutting** and valid in any state:
+
+| Skill | What it does |
+|---|---|
+| `sdd-audit` | Cold audit of a spec before it is locked (full stages), recorded in `audit.md` |
+| `sdd-discover` | Pre-project interview that writes `discovery.md` and the `discovery.json` that `init` imports |
+| `sdd-document` | Plans and produces the project's documentation set (only while Documentation is on) |
+| `sdd-qa` | Recipe for an independent verifier that checks a stage's evidence and never edits code |
+| `sdd-reconcile` | Realigns the indexes (Current state, section 5, `roadmap.md`) with what is on disk |
+| `sdd-track` | Opens, governs and merges parallel tracks worked by separate sessions (only while tracks are on) |
+
 ## Versions
 
 Each release has its own branch, and `main` always shows the latest one. Releases are also
 tagged (`vX.Y.Z`). See [docs/branching.md](docs/branching.md) for how branches are organized
-and [CHANGELOG.md](CHANGELOG.md) for what changed.
+and [CHANGELOG.md](CHANGELOG.md) for what changed in the kit. Inside a project, `sddkit update --notes`
+prints the same notes between the installed kit and the one you have (the project's own
+`.sdd/CHANGELOG.md` is a different file: its history, not the kit's).
 
 | Version | Branch | Tag | Status |
 |---------|--------|-----|--------|

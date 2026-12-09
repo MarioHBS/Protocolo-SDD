@@ -89,6 +89,16 @@ an import then requires `--yes` after successful validation.
 Lists supported agents. Available: {{PROVIDERS}}. `--plain` prints bare keys, one
 per line — for an agent that must discover a valid `--provider` value itself.
 
+### `sddkit skills [PATH] [--json]`
+
+Lists the kit's skills with a one-line summary of each, in two groups: the **phases** of the
+state machine (one per state, in order) and the **cross-cutting** utilities (valid in any state).
+It reads the project's `.sdd/skills/` (or the installed kit's, outside a project), marks the skill
+for the project's current state with `>`, and flags `sdd-document` and `sdd-track` when their
+feature is off in the constitution Settings. Read-only. `--json` gives the same for scripts and
+agents (`name`, `kind`, `state`, `summary`, `path`, `enabled`). A skill of your own under
+`.sdd/skills/` is listed too, summarised by its `description`.
+
 ### `sddkit update [PATH] [--dry-run] [--major] [--notes] [--global-skill]`
 
 Syncs managed files (`README.md`, `skills/`, `templates/`, shims) when the bundled
@@ -105,7 +115,8 @@ routes through the same planner).
 After the sync it prints the **release notes** between the installed and the new kit; a line
 marked `!` (`Manual action:`) is something the project has to do by hand. `--notes` prints them
 without changing anything (the notes of the current version when the project is already
-up to date). `--global-skill` also rewrites `~/.claude/skills/sdd/SKILL.md` when it predates the
+up to date). The same notes are `CHANGELOG.md` in the kit's repository; the project's own
+`.sdd/CHANGELOG.md` is its structural history, not the kit's. `--global-skill` also rewrites `~/.claude/skills/sdd/SKILL.md` when it predates the
 kit (`global_skill_stale`), keeping a `SKILL.md.bak-<timestamp>` next to it; nothing outside the
 project is ever written without that flag.
 
@@ -579,10 +590,18 @@ INITIALIZING -> DECIDING -> ROADMAP -> +- SPECIFYING -> IMPLEMENTING -> CLOSING 
 | IMPLEMENTING | `sdd-implement` | Builds the stage from the spec, keeping `todo.md` honest |
 | CLOSING | `sdd-close` | Verifies against ground truth; writes the report; points to the next stage |
 
-Cross-cutting, any time: `sdd-reconcile` (realign indexes with disk),
-`sdd-document` (plan and produce docs — only when that feature is on),
-`sdd-qa` (a recipe for an independent verification persona; step 1 of `sdd-close` points to it),
-`sdd-track` (parallel tracks — only when that feature is on).
+Cross-cutting skills are valid in any state:
+
+| Skill | What it does |
+|-------|--------------|
+| `sdd-reconcile` | Realigns the indexes (Current state, section 5, `roadmap.md`) with what is on disk |
+| `sdd-audit` | Cold audit of a spec before it is locked (`full` stages), recorded in `audit.md` |
+| `sdd-discover` | Pre-project interview that writes `discovery.md` and the `discovery.json` that `init` imports |
+| `sdd-qa` | Recipe for an independent verifier that checks a stage's evidence and never edits code (step 1 of `sdd-close` points to it) |
+| `sdd-document` | Plans and produces the documentation set — only when that feature is on |
+| `sdd-track` | Opens, governs and merges parallel tracks — only when that feature is on |
+
+`sddkit skills` prints both tables in the terminal, read from the skills of the project.
 
 **The gate:** no production code while the state is `INITIALIZING` or
 `DECIDING`. Implementation waits until every structural decision is locked.

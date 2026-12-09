@@ -178,7 +178,7 @@ anyone re-explaining what happened before.
 +-- README.md            — this file (the methodology)
 +-- constitution.md      — settings + state + decisions + CANONICAL index (§5)
 +-- roadmap.md           — stage view synced with §5; unique content preserved
-+-- CHANGELOG.md         — long-form structural change history (§6 is an index here)
++-- CHANGELOG.md         — your project's long-form structural change history (§6 is an index here); what changed in the kit: `sddkit update --notes`
 +-- skills/              — one skill per phase + cross-cutting utilities
 +-- templates/           — models for spec, todo, roadmap, report, checklist, changelog
 +-- stages/
