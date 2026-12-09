@@ -38,6 +38,7 @@ from . import (
     _proposals,
     _proposals_send,
     _session,
+    _skills,
     _slim,
     _tracks,
     _user_files,
@@ -904,6 +905,40 @@ def cmd_docs(args) -> None:
 # alias until v5, but make the unambiguous name available to people and agents.
 def cmd_manual(args) -> None:
     cmd_docs(args)
+
+
+def cmd_skills(args) -> None:
+    """List the kit's skills with a one-line summary of each, read from the skills themselves (read-only)."""
+    root = Path(args.path).resolve()
+    project_dir = root / ".sdd" / "skills"
+    in_project = project_dir.is_dir()
+    skills_dir = project_dir if in_project else CONTENT_DIR / "sdd" / "skills"
+    constitution = root / ".sdd" / "constitution.md"
+    text = constitution.read_text(encoding="utf-8", errors="replace") if in_project and constitution.is_file() else None
+    state = _scope_state(root)[0] if in_project else None
+    skills = _skills.collect(skills_dir, text)
+    source = ("this project's .sdd/skills/" if in_project else f"the installed kit {KIT_VERSION} (no .sdd/ here)")
+    if args.json:
+        _emit_json({"command": "skills", "source": "project" if in_project else "kit", "state": state,
+                    "skills": skills})
+        return
+    print(bold("SDD skills") + dim(f"  ({len(skills)}, from {source})"))
+    sections = (("Phases: one per state of the machine, loaded by the shim", "phase"),
+                ("Cross-cutting: valid in any state", "cross-cutting"))
+    for title, kind in sections:
+        print(bold(f"\n{title}"))
+        for item in (x for x in skills if x["kind"] == kind):
+            here = state is not None and item["state"] == state
+            tag = f"{item['state']:<13}" if kind == "phase" else ""
+            note = ""
+            if item["enabled"] is False:
+                note = yellow("  [off in this project: turn the feature on in the constitution Settings]")
+            marker = green(">") if here else " "
+            print(f" {marker} {item['name']:<14} {dim(tag)} {item['summary']}{note}")
+    if state:
+        print(dim(f"\n  > = the skill for the current state ({state})."))
+    print(dim("\nEach skill is a file: .sdd/skills/<name>/SKILL.md. Your agent loads it by itself from the state; "
+              "read one to see its steps.\n`sddkit manual` explains the workflow; `sddkit update --notes` says what changed in the kit."))
 
 
 def _constitution_sections(path: Path) -> list[tuple[str, int]]:
@@ -4058,6 +4093,10 @@ _HELP_DETAILS: dict[str, tuple[str, str]] = {
              "sddkit init --provider claude --provider cursor    # two agents, one .sdd/"),
     "providers": ("List the AI agents a shim can be installed for.",
                   "sddkit providers\nsddkit providers --plain      # bare keys, for scripts"),
+    "skills": ("List the kit's skills, grouped into the phases of the state machine and the cross-cutting "
+               "ones, with a one-line summary of each read from the skill itself. Read-only.",
+               "sddkit skills                 # this project's skills (or the installed kit's, outside a project)\n"
+               "sddkit skills --json          # the same, for scripts and agents"),
     "manual": ("Print the full usage manual (the kit's USAGE.md).",
                "sddkit manual\nsddkit manual --md      # writes .sdd/SDD-USAGE.md"),
     "discover": ("Explain the discovery flow (the sdd-discover skill for any AI provider, where its file is) "
@@ -4279,6 +4318,11 @@ examples:
                         help="write the manual to a markdown file instead of stdout "
                              "(default: .sdd/SDD-USAGE.md, or ./SDD-USAGE.md outside a project)")
     manual.set_defaults(func=cmd_manual)
+
+    skl = sub.add_parser("skills", help="list the skills of the kit and what each one does")
+    skl.add_argument("path", nargs="?", default=".", help="project root (default: .)")
+    skl.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    skl.set_defaults(func=cmd_skills)
 
     disc = sub.add_parser("discover", help="explain the discovery flow; validate a discovery.json")
     disc.add_argument("path", nargs="?", default=".", help="project root, used to find the project's skill copy (default: .)")
