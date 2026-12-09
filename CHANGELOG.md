@@ -1,6 +1,6 @@
 # Changelog — sdd-cli
 
-## [4.12.0] — Unreleased
+## [4.12.0] — 2026-12-09
 
 The documentation has a level, a verification persona has a recipe, and the audit agent has a model.
 
