@@ -77,6 +77,8 @@ Write all artifacts in the language set in
    not met `[!]` (pointing to `report.md` §7), or met but to be re-verified at
    closing (`[x]` with the note `reverify`).
 
+   A criterion may optionally be worded `WHEN <condition> THE SYSTEM SHALL <behavior>` (EARS), always in English whatever the project's language, inside the same line: the ID, the state and `evidence:` do not change. Use it when the criterion has a trigger and an observable result; plain prose stays valid for the rest ("the build passes without errors"). Never rewrite a criterion that already exists only to fit the form.
+
    For a **`light`** stage, write `evals.md` with one or two criteria and skip
    `checklist.md`: the evidence goes in `report.md` at closing. There is always
    at least one criterion, and each one needs evidence.
