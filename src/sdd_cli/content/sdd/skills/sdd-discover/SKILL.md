@@ -15,7 +15,7 @@ The owner will have to decide these when the kit is installed in the project
 one in plain language, give your recommendation for *this* project with the
 reason, and record the owner's answer (or "undecided") in a `## Installation
 choices` section of `discovery.md`. Answers that are booleans go into
-`features` in `discovery.json`; a feature left undecided is `false` and is
+`features` in `discovery.json` (the documentation answer is a level, see below); a feature left undecided is `false` and is
 listed as an open question. All of them can be turned on later by editing the
 constitution's Settings, so an "undecided" is safe.
 
@@ -23,7 +23,7 @@ constitution's Settings, so an "undecided" is safe.
 | --- | --- | --- | --- |
 | `estimation` | The kit keeps `estimates.md`: a living schedule/effort estimate, updated every time a stage closes. | The owner or client needs a forecast, a deadline or a budget conversation. | One more file to keep true; early numbers are rough. |
 | `tracks` | Two or more agent sessions work different stages at the same time, each in its own track with a declared file footprint. | You really will run parallel sessions, and stages can be kept disjoint. | Footprint declarations, overlap checks and a merge step per track. Off by default. |
-| `documentation` | `sdd-document` plans a documentation set (README, architecture, manuals...) with the owner, and stages refresh it on close. | The project has readers beyond the developers: clients, auditors, new hires. | Documents someone must maintain; a stale document is worse than none. |
+| `documentation` | `sdd-document` plans a documentation set with the owner, and stages refresh it on close. It has a **level**: `off`, `minimal` (SDD artifacts plus README), `medium` (adds architecture, data model, API, glossary and a mirror of the decisions) or `comprehensive` (numbered, versioned corpus, drift section at close). | The project has readers beyond the developers: clients, auditors, new hires. Recommend `minimal` for a small project, `medium` once it has several stages, packages or documents already, `comprehensive` when money, health or regulation are involved. | Documents someone must maintain, growing with the level; a stale document is worse than none. Explain this cost before recording the level. |
 | `edd` | Eval Driven Development: each stage has an `evals.md` of testable criteria (`E-NNN`) and closes with evidence in `checklist.md`. | Correctness matters and "done" must be provable; regulated or high-cost-of-error areas. | Writing criteria up front; more ceremony on small projects. |
 
 Also ask, and record in the same section (they are `sddkit init` flags, not part of
@@ -111,12 +111,15 @@ Use this contract (`schema_version` is literal):
   "project": {"name": "Example", "language": "pt-BR"},
   "vision": {"what_it_is": "...", "who_it_is_for": "...", "definition_of_done": "..."},
   "features": {"estimation": false, "documentation": false, "tracks": false, "edd": true},
+  "documentation_level": "off",
   "decisions": [{"decision": "...", "choice": "...", "rationale": "...", "locked_on": "2026-09-22", "adr": true, "context": "...", "alternatives": ["option: why not"]}],
   "open_questions": [{"question": "...", "blocks_gate": "yes", "status": "open"}],
   "backlog": [],
   "stages": [{"slug": "first-slice", "title": "First end-to-end slice", "origin": "escopo-original", "footprints": ["src/**"], "context": "...", "tasks": ["..."]}]
 }
 ```
+
+`documentation_level` is optional and sits **outside** `features` (older CLIs reject a non-boolean value there): `off`, `minimal`, `medium` or `comprehensive`. Keep `features.documentation` consistent with it (`false` only for `off`); the import fails when the two contradict. With only the boolean `true`, the level stays to be confirmed in the project.
 
 `adr`, `context` and `alternatives` are optional, per decision. Set `adr: true`
 only for a decision that passes the record criterion of `sdd-decide` (real

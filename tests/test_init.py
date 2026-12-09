@@ -46,8 +46,9 @@ def test_settings_placeholders_are_filled_from_the_flags(tmp_path):
     cmd_init(_args(tmp_path, estimation=True, docs=True, tracks=True, edd=True, language="en"))
     text = (tmp_path / ".sdd" / "constitution.md").read_text(encoding="utf-8")
     assert "{{" not in text
-    for label in ("Estimation tracking", "Documentation", "Parallel tracks", "Eval Driven Development"):
+    for label in ("Estimation tracking", "Parallel tracks", "Eval Driven Development"):
         assert f"**{label}:** on" in text
+    assert "**Documentation:** minimal" in text  # L-02: a bare --docs is the minimal level
     assert "**Language:** en" in text
     assert _manifest(tmp_path)["features"] == {"estimation": True, "documentation": True,
                                               "tracks": True, "edd": True}

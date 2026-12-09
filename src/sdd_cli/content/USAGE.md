@@ -55,7 +55,7 @@ Installs the kit into a project (default: current directory).
 | `--provider KEY` | Agent to install a shim for. Repeatable — several agents can share one `.sdd/`. |
 | `--language CODE` | Language for interactions and generated artifacts (e.g. `pt-BR`). |
 | `--estimation` | Enable schedule estimate tracking. |
-| `--docs` | Enable documentation planning (offers `sddkit document` at the end). |
+| `--docs [LEVEL]` | Enable documentation at a level: `minimal` (the default when no value is given), `medium` or `comprehensive` (`complete` is read as `comprehensive`; `off` turns it off). Without the flag, an interactive run asks the level and recommends one; a non-interactive run leaves it `off`. Offers `sddkit document` at the end. |
 | `--tracks` | Enable parallel tracks (`sdd-track`). |
 | `--edd` | Enable Eval Driven Development. |
 | `--discovery FILE.json` | Import a validated `sdd-discovery/v1` pre-project contract; previews and confirms before writing. |

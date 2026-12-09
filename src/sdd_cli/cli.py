@@ -165,6 +165,14 @@ def _load_discovery(path_value: str) -> dict:
     features = data.get("features", {})
     if not isinstance(features, dict) or any(not isinstance(v, bool) for v in features.values()):
         die("discovery.features must be an object of boolean flags")
+    level = data.get("documentation_level")
+    if level is not None:
+        # L-02: the level is a field of its own, outside `features`, so older readers keep a boolean there.
+        if not isinstance(level, str) or _doc_level.normalize(level) is None:
+            die("discovery.documentation_level must be off, minimal, medium or comprehensive")
+        if "documentation" in features and features["documentation"] != (_doc_level.normalize(level) != "off"):
+            die(f"discovery.documentation_level ({level}) contradicts discovery.features.documentation "
+                f"({str(features['documentation']).lower()})")
     stages = data.get("stages")
     if not isinstance(stages, list) or not stages:
         die("discovery.stages must be a non-empty list (the first stage becomes active)")
@@ -582,6 +590,46 @@ def _normalize_file(path: Path) -> bool:
 
 # -------------------------------------------------------------------- init
 
+_DOC_LEVEL_COST = {
+    "off": "only the SDD artifacts; nothing extra to keep true",
+    "minimal": "SDD artifacts plus a good README; cheap to keep",
+    "medium": "adds architecture, data model, API, glossary and a mirror of the decisions; refreshed on each stage close",
+    "comprehensive": "numbered, versioned corpus (DOC-NNN) with a drift section at close; the most upkeep",
+}
+
+
+def _init_doc_flag(raw) -> str | None:
+    """The level a `--docs` value stands for: no flag is `None`, a bare `--docs` (or `True`) is `minimal`."""
+    if raw in (None, False, ""):
+        return None
+    if raw is True:
+        return "minimal"
+    return _doc_level.normalize(str(raw))
+
+
+def _docs_level_arg(value: str) -> str:
+    level = _doc_level.normalize(value)
+    if level is None:
+        raise argparse.ArgumentTypeError(
+            f"invalid documentation level {value!r} (choose off, minimal, medium or comprehensive)")
+    return level
+
+
+def _ask_doc_level(root: Path) -> str:
+    """Offer the four documentation levels with what each costs; the default is what the project's own signals suggest."""
+    recommended, reason = _docs_plan.recommend_depth(_docs_plan.project_signals(root))
+    print(bold("\nDocumentation level"))
+    for number, level in enumerate(_doc_level.LEVELS, 1):
+        star = "  (recommended)" if level == recommended else ""
+        print(f"  {number}) {level:<13} {dim(_DOC_LEVEL_COST[level])}{star}")
+    print(dim(f"  recommendation: {recommended} -- {reason}"))
+    default = _doc_level.LEVELS.index(recommended) + 1
+    raw = input(f"Choose [{default}]: ").strip().lower()
+    if raw.isdigit() and 1 <= int(raw) <= len(_doc_level.LEVELS):
+        return _doc_level.LEVELS[int(raw) - 1]
+    return _doc_level.normalize(raw) or recommended
+
+
 def cmd_init(args) -> None:
     root = Path(args.path).resolve()
     if not root.exists():
@@ -644,9 +692,12 @@ def cmd_init(args) -> None:
         chosen = [providers.BY_KEY["generic"]]
 
     # --- feature flags -------------------------------------------------
+    # L-02: the documentation answer is a level. `--docs` alone means minimal; a discovery that only has the
+    # boolean `true` imports as the legacy `on` (level to confirm), like a constitution written before L-01.
+    doc_token = _init_doc_flag(getattr(args, "docs", None))
     features = {
         "estimation": bool(args.estimation),
-        "documentation": bool(args.docs),
+        "documentation": bool(doc_token and doc_token != "off"),
         "tracks": bool(args.tracks),
         "edd": bool(getattr(args, "edd", False)),
     }
@@ -654,16 +705,25 @@ def cmd_init(args) -> None:
         for key in features:
             if key in discovery.get("features", {}):
                 features[key] = discovery["features"][key]
+        discovered = _doc_level.normalize(discovery.get("documentation_level"))
+        if discovered:
+            doc_token, features["documentation"] = discovered, discovered != "off"
+        elif features["documentation"]:
+            doc_token = "on"
     if interactive and not discovery and not args.estimation and not args.docs and not args.tracks:
         print(bold("\nOptional features") + dim("  (toggle later in the constitution)"))
         features["estimation"] = input(
             "  Track schedule estimates? [y/N]: ").strip().lower().startswith("y")
-        features["documentation"] = input(
-            "  Enable documentation generation? [y/N]: "
-        ).strip().lower().startswith("y")
+        doc_token = _ask_doc_level(root)
+        features["documentation"] = doc_token != "off"
         features["tracks"] = input(
             "  Enable parallel tracks (sdd-track)? [y/N]: "
         ).strip().lower().startswith("y")
+
+    if not features["documentation"]:
+        doc_token = "off"
+    elif doc_token in (None, "off"):
+        doc_token = "on"
 
     # --- install -------------------------------------------------------
     print(bold(f"\nInstalling SDD kit {KIT_VERSION} into {root}"))
@@ -694,8 +754,7 @@ def cmd_init(args) -> None:
             text = text.replace("{{LANGUAGE}}", language)
             text = text.replace("{{ESTIMATION}}",
                                 "on" if features["estimation"] else "off")
-            text = text.replace("{{DOCUMENTATION}}",
-                                "on" if features["documentation"] else "off")
+            text = text.replace("{{DOCUMENTATION}}", doc_token)
             text = text.replace("{{TRACKS}}",
                                 "on" if features["tracks"] else "off")
             text = text.replace("{{EDD}}", "on" if features["edd"] else "off")
@@ -739,6 +798,8 @@ def cmd_init(args) -> None:
     initial_manifest = manifest.build(KIT_VERSION, language, [p.key for p in chosen], features, recorded)
     initial_manifest["dashboard_renderer"] = _normalize_dashboard_renderer(
         getattr(args, "dashboard_ui", None)) or "static"
+    if _doc_level.normalize(doc_token):
+        initial_manifest["documentation_level"] = _doc_level.normalize(doc_token)
     manifest.save(root, initial_manifest)
 
     if discovery:
@@ -747,7 +808,7 @@ def cmd_init(args) -> None:
 
     print(bold("\nDone.") + f"  language={language}  "
           f"estimation={'on' if features['estimation'] else 'off'}  "
-          f"docs={'on' if features['documentation'] else 'off'}  "
+          f"docs={doc_token}  "
           f"tracks={'on' if features['tracks'] else 'off'}")
     if features["documentation"]:
         if not getattr(args, "yes", False) and sys.stdin.isatty() \
@@ -4068,8 +4129,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="language for interactions/artifacts, e.g. pt-BR")
     i.add_argument("--estimation", action="store_true",
                    help="enable schedule estimate tracking")
-    i.add_argument("--docs", action="store_true",
-                   help="enable documentation generation")
+    i.add_argument("--docs", nargs="?", const="minimal", default=None, type=_docs_level_arg, metavar="LEVEL",
+                   help="enable documentation at a level: minimal, medium or comprehensive (off turns it off); "
+                        "without a value, minimal")
     i.add_argument("--tracks", action="store_true",
                    help="enable parallel tracks (sdd-track)")
     i.add_argument("--edd", action="store_true", help="enable Eval Driven Development")
